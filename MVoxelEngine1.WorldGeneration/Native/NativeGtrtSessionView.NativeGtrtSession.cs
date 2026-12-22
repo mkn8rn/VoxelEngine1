@@ -1131,10 +1131,7 @@ internal readonly ref partial struct NativeGtrtSessionView
     private static bool TryTransition<TState>(ref TState state, TState expected, TState next)
         where TState : unmanaged, Enum
     {
-        ref int value = ref Unsafe.As<TState, int>(ref state);
-        int expectedValue = Unsafe.As<TState, int>(ref expected);
-        int nextValue = Unsafe.As<TState, int>(ref next);
-        return Interlocked.CompareExchange(ref value, nextValue, expectedValue) == expectedValue;
+        return EqualityComparer<TState>.Default.Equals(Interlocked.CompareExchange(ref state, next, expected), expected);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

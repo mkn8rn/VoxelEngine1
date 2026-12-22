@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Diagnostics;
 using System.Security.Cryptography;
 using MVoxelEngine1.Infrastructure.Models;
 using MVoxelEngine1.Infrastructure.Models.Generation;
@@ -1054,6 +1055,8 @@ internal sealed partial class NativeWorldSaveImportPlan
                     shape.PackedWordCount = checked(
                         shape.PackedWordCount + section.WordCount);
                     break;
+                default:
+                    throw new UnreachableException();
             }
 
     }

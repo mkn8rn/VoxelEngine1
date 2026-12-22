@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using MVoxelEngine1.Graphics.Models;
 using MVoxelEngine1.Infrastructure.Models.Generation;
@@ -120,7 +121,7 @@ internal ref struct NativeGeneratedFaceWriter
             NativeTerrainMaterialSet.StoneIndex => materials.Stone,
             NativeTerrainMaterialSet.SoilIndex => materials.Soil,
             NativeTerrainMaterialSet.WaterIndex => materials.Water,
-            _ => default
+            _ => throw new UnreachableException()
         };
         if (clippedProfile)
             WriteRectangle(in descriptor, opaque, direction, x, y, z, extentU, extentV);
