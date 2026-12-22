@@ -66,7 +66,7 @@ namespace MVoxelEngine1.Graphics
 
         public void Delete()
         {
-            GL.DeleteShader(ID);
+            GL.DeleteProgram(ID);
         }
 
         private const int UniformNotFound = -1;
