@@ -31,9 +31,11 @@ namespace MVoxelEngine1.Application
         ShaderProgram? shaderProgram;
         // player
         Player? player;
+        WindowChunkPositionSink? chunkPositionSink;
         private NativeWorld World => world ?? throw new InvalidOperationException("The world is created when the window loads.");
         private ShaderProgram ShaderProgram => shaderProgram ?? throw new InvalidOperationException("The shader program is created when the window loads.");
         private Player Player => player ?? throw new InvalidOperationException("The player is created when the window loads.");
+        private WindowChunkPositionSink ChunkPositionSink => chunkPositionSink ?? throw new InvalidOperationException("The chunk position sink is created when the window loads.");
         // settings
         int windowWidth;
         int windowHeight;
@@ -86,7 +88,8 @@ namespace MVoxelEngine1.Application
             world = NativeWorld.CreateOpenGl(blockTextureAtlas);
             // Initialize the Player (and its Camera)
             Console.WriteLine(EngineMessages.InitializingPlayer);
-            player = new Player(world);
+            chunkPositionSink = new WindowChunkPositionSink(world);
+            player = new Player(chunkPositionSink);
             // Initialize player chunk position explicitly (already done in Player ctor but keep explicit for clarity)
             world.PlayerChunkPosition = (0, 0, 0);
             // Enabling OpenGL options
@@ -158,6 +161,7 @@ namespace MVoxelEngine1.Application
             KeyboardState input = KeyboardState;
             base.OnUpdateFrame(args);
             Player.Update(input, mouse, args);
+            ChunkPositionSink.Update();
         }
 
         private void LoadEnvironmentDefaultSettings()

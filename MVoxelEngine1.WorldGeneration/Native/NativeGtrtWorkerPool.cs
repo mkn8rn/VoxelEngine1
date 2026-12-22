@@ -18,6 +18,7 @@ internal sealed class NativeGtrtWorkerPool : IDisposable
     private readonly ManualResetEvent publicationGate = new(false);
     private readonly ManualResetEvent generationCompletionGate = new(false);
     private readonly ManualResetEvent completionGate = new(false);
+    private readonly ManualResetEvent leadFinished = new(false);
     private readonly NativeGtrtWorker[] workers;
     private readonly NativeLeaseAction<byte> validateCompletionAction;
     private readonly bool streamGeneration;
@@ -124,6 +125,25 @@ internal sealed class NativeGtrtWorkerPool : IDisposable
             destination[index] = workers[index].AllocationSample;
     }
 
+    // The first generation worker runs the action and, when the action starts a run, does its own share of it.
+    // The action must not throw.
+    internal void Lead(Action action)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+        NativeGtrtWorker leader = workers[0];
+        if (leader.Fault is not null)
+            throw new InvalidOperationException("A native GTRT worker is not available.", leader.Fault);
+        // A run that could not start stops every worker thread without a fault.
+        if (ShutdownRequested)
+            throw new InvalidOperationException("The native GTRT worker pool is not idle.");
+        leadFinished.Reset();
+        leader.Lead(action);
+    }
+
+    internal bool LeadFinished => leadFinished.WaitOne(0);
+
+    internal void WaitForLead() => leadFinished.WaitOne();
+
     internal void Run(long seed, int centerChunkX, int centerChunkY, int centerChunkZ)
     {
         int priorState;
@@ -173,6 +193,7 @@ internal sealed class NativeGtrtWorkerPool : IDisposable
         publicationGate.Dispose();
         armedGate.Dispose();
         completionGate.Dispose();
+        leadFinished.Dispose();
         readyGate.Dispose();
     }
 
@@ -267,6 +288,7 @@ internal sealed class NativeGtrtWorkerPool : IDisposable
         private readonly AutoResetEvent startSignal = new(false);
         private bool started;
         private int measuredRunEpoch;
+        private Action? leadAction;
         internal NativeGtrtWorker(NativeGtrtWorkerPool owner, NativeGtrtSession session, int workerIndex, NativeGtrtWorkerKind kind)
         {
             this.owner = owner;
@@ -293,6 +315,14 @@ internal sealed class NativeGtrtWorkerPool : IDisposable
         }
 
         internal void Signal() => startSignal.Set();
+        internal bool IsCurrentThread => Thread.CurrentThread == thread;
+
+        internal void Lead(Action action)
+        {
+            Volatile.Write(ref leadAction, action);
+            startSignal.Set();
+        }
+
         public void Dispose() => startSignal.Dispose();
         internal bool Join(TimeSpan timeout) => !started || thread.Join(timeout);
         private void Run()
@@ -303,6 +333,8 @@ internal sealed class NativeGtrtWorkerPool : IDisposable
             _ = startSignal.WaitOne(0);
             _ = owner.publicationGate.WaitOne(0);
             _ = owner.generationCompletionGate.WaitOne(0);
+            _ = owner.armedGate.WaitOne(0);
+            _ = owner.completionGate.WaitOne(0);
             AllocationSample = new NativeWorkerAllocationSample(Environment.CurrentManagedThreadId, workerIndex, kind == NativeGtrtWorkerKind.Generation, 0, 0, 0, 0);
             owner.NotifyReady();
             while (true)
@@ -310,52 +342,67 @@ internal sealed class NativeGtrtWorkerPool : IDisposable
                 startSignal.WaitOne();
                 if (owner.ShutdownRequested)
                     return;
-                long allocationStart = GC.GetAllocatedBytesForCurrentThread();
-                owner.NotifyArmed();
-                long workStart = allocationStart;
-                long workEnd = allocationStart;
-                try
+                Action? lead = Interlocked.Exchange(ref leadAction, null);
+                if (lead is null)
                 {
-                    owner.publicationGate.WaitOne();
+                    long allocationStart = GC.GetAllocatedBytesForCurrentThread();
+                    owner.NotifyArmed();
+                    RunStage(allocationStart);
+                }
+                else
+                {
+                    lead();
+                    owner.leadFinished.Set();
+                }
+
+                if (Fault is not null || owner.ShutdownRequested)
+                    return;
+            }
+        }
+
+        // One worker's part of a run, after it has been counted as armed.
+        internal void RunStage(long allocationStart)
+        {
+            long workStart = allocationStart;
+            long workEnd = allocationStart;
+            try
+            {
+                owner.publicationGate.WaitOne();
+                if (owner.ShutdownRequested)
+                    return;
+                if (kind == NativeGtrtWorkerKind.Mesh && !owner.streamGeneration)
+                {
+                    owner.generationCompletionGate.WaitOne();
                     if (owner.ShutdownRequested)
                         return;
-                    if (kind == NativeGtrtWorkerKind.Mesh && !owner.streamGeneration)
-                    {
-                        owner.generationCompletionGate.WaitOne();
-                        if (owner.ShutdownRequested)
-                            return;
-                    }
-
-                    workStart = GC.GetAllocatedBytesForCurrentThread();
-                    owner.BeforeWorkForTesting?.Invoke(kind == NativeGtrtWorkerKind.Generation);
-                    session.Access(workAction);
-                    workEnd = GC.GetAllocatedBytesForCurrentThread();
                 }
+
+                workStart = GC.GetAllocatedBytesForCurrentThread();
+                owner.BeforeWorkForTesting?.Invoke(kind == NativeGtrtWorkerKind.Generation);
+                session.Access(workAction);
+                workEnd = GC.GetAllocatedBytesForCurrentThread();
+            }
 #pragma warning disable CA1031 // Every worker fault must reach the coordinator after its completion gate is signalled; arbitrary NAM faults cannot terminate the worker silently.
-                catch (Exception exception)
+            catch (Exception exception)
 #pragma warning restore CA1031
+            {
+                Fault = exception;
+                // The faulted worker's chunks never complete, so mesh workers must stop waiting for them.
+                Volatile.Write(ref owner.workerFaulted, 1);
+            }
+            finally
+            {
+                owner.NotifyStageCompleted(kind);
+                owner.NotifyWorkerFinished();
+                long allocationEnd = GC.GetAllocatedBytesForCurrentThread();
+                long allocated = allocationEnd - allocationStart;
+                if (allocated >= ManagedAllocationBytes)
                 {
-                    Fault = exception;
-                    // The faulted worker's chunks never complete, so mesh workers must stop waiting for them.
-                    Volatile.Write(ref owner.workerFaulted, 1);
-                }
-                finally
-                {
-                    owner.NotifyStageCompleted(kind);
-                    owner.NotifyWorkerFinished();
-                    long allocationEnd = GC.GetAllocatedBytesForCurrentThread();
-                    long allocated = allocationEnd - allocationStart;
-                    if (allocated >= ManagedAllocationBytes)
-                    {
-                        ManagedAllocationBytes = allocated;
-                        AllocationSample = new NativeWorkerAllocationSample(Environment.CurrentManagedThreadId, workerIndex, kind == NativeGtrtWorkerKind.Generation, workStart - allocationStart, workEnd - workStart, allocationEnd - workEnd, allocated);
-                    }
-
-                    Volatile.Write(ref measuredRunEpoch, owner.runEpoch);
+                    ManagedAllocationBytes = allocated;
+                    AllocationSample = new NativeWorkerAllocationSample(Environment.CurrentManagedThreadId, workerIndex, kind == NativeGtrtWorkerKind.Generation, workStart - allocationStart, workEnd - workStart, allocationEnd - workEnd, allocated);
                 }
 
-                if (Fault is not null)
-                    return;
+                Volatile.Write(ref measuredRunEpoch, owner.runEpoch);
             }
         }
 
@@ -397,10 +444,12 @@ internal sealed class NativeGtrtWorkerPool : IDisposable
         }
     }
 
-    private void CompleteRunPhase()
+    private void CompleteRunPhase(bool leading)
     {
 
         publicationGate.Set();
+        if (leading)
+            workers[0].RunStage(GC.GetAllocatedBytesForCurrentThread());
         if (!completionGate.WaitOne(WorkerCompletionTimeout))
         {
             session.RequestCancellation();
@@ -456,10 +505,13 @@ internal sealed class NativeGtrtWorkerPool : IDisposable
         remainingGenerationWorkerCount = activeGenerationWorkerCount;
         remainingMeshWorkerCount = activeMeshWorkerCount;
         runEpoch = checked(runEpoch + 1);
+        bool leading = workers[0].IsCurrentThread;
         try
         {
+            if (leading)
+                NotifyArmed();
             foreach (NativeGtrtWorker worker in workers)
-                if (worker.ActiveForRun)
+                if (worker.ActiveForRun && !(leading && worker == workers[0]))
                     worker.Signal();
             if (!armedGate.WaitOne(WorkerStartTimeout))
                 throw new TimeoutException("The native GTRT workers did not arm before seed publication.");
@@ -481,7 +533,7 @@ internal sealed class NativeGtrtWorkerPool : IDisposable
             SignalWorkers();
             throw;
         }
-        CompleteRunPhase();
+        CompleteRunPhase(leading);
 
     }
 }

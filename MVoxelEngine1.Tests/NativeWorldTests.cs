@@ -545,6 +545,135 @@ public sealed class NativeWorldTests
         Assert.Equal(1, NativeWorldSaveImportPlan.Create(workspace.QuadsDirectory, settings).ChunkCount);
     }
 
+    private static readonly TimeSpan HoldLimit = TimeSpan.FromSeconds(30);
+
+    // Holds every generation worker until released. The limit keeps a fault from hanging the suite.
+    private static void HoldGeneration(NativeGtrtPipeline pipeline, ManualResetEvent held, ManualResetEvent release) =>
+        pipeline.BeforeWorkForTesting = generation =>
+        {
+            if (!generation)
+                return;
+            held.Set();
+            if (!release.WaitOne(HoldLimit))
+                throw new TimeoutException("The held generation worker was not released.");
+        };
+
+    [Fact]
+    public void ABackgroundMoveReturnsWhileItsWorkersAreHeldAndPublishesOnTheOwnerThread()
+    {
+        LoadDefaultGame();
+        using var held = new ManualResetEvent(false);
+        using var release = new ManualResetEvent(false);
+        var atlas = new BlockTextureAtlas(BlockTextureAtlasUploadMode.SimulatedGpuUpload);
+        var factory = new TrackingRendererFactory();
+        var uploadThreads = new HashSet<int>();
+        using NativeGtrtPipeline pipeline = NativeGtrtPipeline.Create(atlas, CreateSmallSettings(), 2, 2);
+        using NativeWorld world = NativeWorld.CreateForTesting(pipeline, 123456,
+            (in NativeChunkRenderPacketDescriptor descriptor, ReadOnlySpan<uint> opaque, ReadOnlySpan<uint> transparent) =>
+            {
+                uploadThreads.Add(Environment.CurrentManagedThreadId);
+                return factory.Create(in descriptor, opaque, transparent);
+            });
+        int revision = world.Revision;
+        HoldGeneration(pipeline, held, release);
+
+        world.MoveInBackground((1, 0, 0));
+
+        Assert.True(held.WaitOne(HoldLimit));
+        world.MoveInBackground((1, 0, 0));
+        Assert.Equal((0, 0, 0), world.PlayerChunkPosition);
+        Assert.Equal(27, factory.CreatedCount);
+        Assert.Equal(revision, world.Revision);
+        release.Set();
+        world.CompleteMovement();
+        Assert.Equal((1, 0, 0), world.PlayerChunkPosition);
+        Assert.Equal(36, factory.CreatedCount);
+        Assert.Equal(revision + 1, world.Revision);
+        Assert.Equal(Environment.CurrentManagedThreadId, Assert.Single(uploadThreads));
+    }
+
+    [Fact]
+    public void OnlyTheLatestTargetIsBuiltAfterAMoveInFlight()
+    {
+        LoadDefaultGame();
+        using var held = new ManualResetEvent(false);
+        using var release = new ManualResetEvent(false);
+        var atlas = new BlockTextureAtlas(BlockTextureAtlasUploadMode.SimulatedGpuUpload);
+        var factory = new TrackingRendererFactory();
+        using NativeGtrtPipeline pipeline = NativeGtrtPipeline.Create(atlas, CreateSmallSettings(), 2, 2);
+        using NativeWorld world = NativeWorld.CreateForTesting(pipeline, 123456, factory.Create);
+        int revision = world.Revision;
+        HoldGeneration(pipeline, held, release);
+
+        world.MoveInBackground((1, 0, 0));
+        Assert.True(held.WaitOne(HoldLimit));
+        world.MoveInBackground((2, 0, 0));
+        world.MoveInBackground((3, 0, 0));
+        release.Set();
+
+        Assert.True(SpinWait.SpinUntil(() =>
+        {
+            world.MoveInBackground((3, 0, 0));
+            return world.PlayerChunkPosition == (3, 0, 0);
+        }, HoldLimit));
+        Assert.Equal(revision + 2, world.Revision);
+        // One slab of nine chunks for the first move, then two slabs for the move to the latest target.
+        Assert.Equal(27 + 9 + 18, factory.CreatedCount);
+    }
+
+    [Fact]
+    public void AFailedBackgroundMoveReachesTheNextCallAndKeepsTheWorldSaveable()
+    {
+        LoadDefaultGame();
+        GameSettings settings = CreateSmallSettings();
+        using var workspace = new SaveWorkspace();
+        var atlas = new BlockTextureAtlas(BlockTextureAtlasUploadMode.SimulatedGpuUpload);
+        var factory = new TrackingRendererFactory();
+        using NativeGtrtPipeline pipeline = NativeGtrtPipeline.Create(atlas, settings, 2, 2);
+        using NativeWorld world = NativeWorld.CreateForTesting(pipeline, 123456, factory.Create, workspace.QuadsDirectory);
+        Assert.True(world.SetBlock(0, 0, 0, CustomTransparentBlockId));
+        var fault = new InvalidDataException("Injected generation fault.");
+        pipeline.BeforeWorkForTesting = generation =>
+        {
+            if (generation)
+                throw fault;
+        };
+
+        world.MoveInBackground((1, 0, 0));
+        InvalidOperationException failure = Assert.Throws<InvalidOperationException>(() => world.GetBlock(0, 0, 0));
+
+        Assert.Same(fault, failure.InnerException);
+        Assert.Equal((0, 0, 0), world.PlayerChunkPosition);
+        Assert.Equal(CustomTransparentBlockId, world.GetBlock(0, 0, 0));
+        world.Dispose();
+        Assert.Equal(1, NativeWorldSaveImportPlan.Create(workspace.QuadsDirectory, settings).ChunkCount);
+        Assert.Equal(factory.CreatedCount, factory.DisposedCount);
+    }
+
+    [Fact]
+    public void DisposeFinishesAHeldMoveThenSavesAndReleasesEverything()
+    {
+        LoadDefaultGame();
+        GameSettings settings = CreateSmallSettings();
+        using var workspace = new SaveWorkspace();
+        using var held = new ManualResetEvent(false);
+        using var release = new ManualResetEvent(false);
+        var atlas = new BlockTextureAtlas(BlockTextureAtlasUploadMode.SimulatedGpuUpload);
+        var factory = new TrackingRendererFactory();
+        using NativeGtrtPipeline pipeline = NativeGtrtPipeline.Create(atlas, settings, 2, 2);
+        using NativeWorld world = NativeWorld.CreateForTesting(pipeline, 123456, factory.Create, workspace.QuadsDirectory);
+        Assert.True(world.SetBlock(0, 0, 0, CustomTransparentBlockId));
+        HoldGeneration(pipeline, held, release);
+        world.MoveInBackground((1, 0, 0));
+        Assert.True(held.WaitOne(HoldLimit));
+
+        using (new Timer(_ => release.Set(), null, TimeSpan.FromMilliseconds(200), Timeout.InfiniteTimeSpan))
+            world.Dispose();
+
+        Assert.Equal(1, NativeWorldSaveImportPlan.Create(workspace.QuadsDirectory, settings).ChunkCount);
+        Assert.Equal(factory.CreatedCount, factory.DisposedCount);
+    }
+
     private static void LoadDefaultGame()
     {
         GameManager.Initialize(TestPaths.GameDataRoot);

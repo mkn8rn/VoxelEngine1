@@ -87,6 +87,13 @@ public sealed class NativeGtrtPipeline : IDisposable
     private double? generationToRenderMilliseconds;
     private int disposed;
     private bool inspectingPackets;
+    private readonly Action moveAction;
+    private int moveChunkX;
+    private int moveChunkY;
+    private int moveChunkZ;
+    private bool moveStarted;
+    private NativePreUploadPacket movedPacket;
+    private ExceptionDispatchInfo? moveFailure;
     private NativeGtrtPipeline(NativeGameSnapshot game, NativeGtrtSession session, NativeGtrtWorkerPool workers, int requiredPacketCount, GameSettings settings, Action<string, string>? savePublisher, NativeWorldSaveImportPlan? savePlan)
     {
         this.game = game;
@@ -109,6 +116,7 @@ public sealed class NativeGtrtPipeline : IDisposable
         inspectPacketsAction = InspectPacketsCore;
         commitRunAction = CommitRunCore;
         rollbackRunAction = RollbackRunCore;
+        moveAction = MoveCore;
     }
 
     public static NativeGtrtPipeline Create(BlockTextureAtlas textureAtlas) => CreateConfigured(textureAtlas, savePlan: null);
@@ -207,6 +215,13 @@ public sealed class NativeGtrtPipeline : IDisposable
 
     public NativePreUploadPacket MoveToChunk(int centerChunkX, int centerChunkY, int centerChunkZ)
     {
+        StartMove(centerChunkX, centerChunkY, centerChunkZ);
+        return FinishMove();
+    }
+
+    // The first generation worker leads the move. Until FinishMove returns, the caller must not touch the session.
+    internal void StartMove(int destinationX, int destinationY, int destinationZ)
+    {
         ValidateNoInspection();
         ObjectDisposedException.ThrowIf(Volatile.Read(ref disposed) != 0, this);
         int runCount = Volatile.Read(ref completedRunCount);
@@ -221,21 +236,72 @@ public sealed class NativeGtrtPipeline : IDisposable
         }
 
         RememberCurrentRun(runCount);
+        moveChunkX = destinationX;
+        moveChunkY = destinationY;
+        moveChunkZ = destinationZ;
+        moveFailure = null;
         try
         {
-            savePlan?.EnsureResidentPayloads(session, centerChunkX, centerChunkY, centerChunkZ);
-            NativePreUploadPacket packet = RunStreamingCore(centerChunkX, centerChunkY, centerChunkZ);
-            this.centerChunkX = centerChunkX;
-            this.centerChunkY = centerChunkY;
-            this.centerChunkZ = centerChunkZ;
-            Volatile.Write(ref completedRunCount, checked(runCount + 1));
-            return packet;
+            workers.Lead(moveAction);
+        }
+        catch
+        {
+            Volatile.Write(ref completedRunCount, runCount);
+            throw;
+        }
+
+        moveStarted = true;
+    }
+
+    internal bool MoveFinished => moveStarted && workers.LeadFinished;
+
+    internal NativePreUploadPacket FinishMove()
+    {
+        if (!moveStarted)
+            throw new InvalidOperationException("No native move is in progress.");
+        WaitForMove()?.Throw();
+        return movedPacket;
+    }
+
+    private ExceptionDispatchInfo? WaitForMove()
+    {
+        workers.WaitForLead();
+        moveStarted = false;
+        ExceptionDispatchInfo? failure = moveFailure;
+        moveFailure = null;
+        return failure;
+    }
+
+    private void MoveCore()
+    {
+        try
+        {
+            RunMove();
+        }
+#pragma warning disable CA1031 // The leading worker must hand every fault, including a failed rollback, to the thread that finishes the move.
+        catch (Exception failure)
+#pragma warning restore CA1031
+        {
+            moveFailure = ExceptionDispatchInfo.Capture(failure);
+        }
+    }
+
+    private void RunMove()
+    {
+        try
+        {
+            savePlan?.EnsureResidentPayloads(session, moveChunkX, moveChunkY, moveChunkZ);
+            movedPacket = RunStreamingCore(moveChunkX, moveChunkY, moveChunkZ);
+            centerChunkX = moveChunkX;
+            centerChunkY = moveChunkY;
+            centerChunkZ = moveChunkZ;
+            Volatile.Write(ref completedRunCount, checked(previousRunCount + 1));
         }
         catch
         {
             RestorePreviousRun();
             if (Volatile.Read(ref completedRunCount) == RunInProgress)
-                Volatile.Write(ref completedRunCount, runCount);
+                Volatile.Write(ref completedRunCount, previousRunCount);
             throw;
         }
     }
@@ -545,9 +611,14 @@ public sealed class NativeGtrtPipeline : IDisposable
     public void Dispose()
     {
         ValidateNoInspection();
+        if (Volatile.Read(ref disposed) != 0)
+            return;
+        // A move in flight runs on a worker and uses the session, so it finishes before anything is released.
+        Exception? failure = moveStarted ? WaitForMove()?.SourceException : null;
         if (Interlocked.Exchange(ref disposed, 1) != 0)
             return;
-        Exception? failure = pendingEdit ? RollbackPendingEditCore() : null;
+        if (pendingEdit)
+            failure = Combine(failure, RollbackPendingEditCore());
         try
         {
             workers.Dispose();

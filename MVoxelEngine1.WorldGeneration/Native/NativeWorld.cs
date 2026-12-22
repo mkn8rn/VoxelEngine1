@@ -28,6 +28,9 @@ public sealed class NativeWorld : IDisposable, IPlayerChunkPositionSink
     private int stagingCount;
     private int disposed;
     private bool inspectingPackets;
+    private bool moving;
+    private (int cx, int cy, int cz) movingTarget;
+    private int revisionBeforeMove;
     public Guid ID { get; private set; }
     public Guid RegionID { get; private set; }
 
@@ -36,7 +39,7 @@ public sealed class NativeWorld : IDisposable, IPlayerChunkPositionSink
         get
         {
             ValidateOwner();
-            return pipeline.CompletedRunCount;
+            return moving ? revisionBeforeMove : pipeline.CompletedRunCount;
         }
     }
 
@@ -118,36 +121,85 @@ public sealed class NativeWorld : IDisposable, IPlayerChunkPositionSink
         set
         {
             ValidateMutation();
+            CompleteMovement();
             if (value == playerChunkPosition)
                 return;
-            pipeline.MoveToChunk(value.cx, value.cy, value.cz);
-            bool bankPublished = false;
-            try
-            {
-                PublishReadyPackets(commitBlockEdit: false, out bankPublished);
-                playerChunkPosition = value;
-            }
-            catch
-            {
-                if (bankPublished)
-                    playerChunkPosition = value;
-                throw;
-            }
+            StartMovement(value);
+            FinishMovement();
+        }
+    }
+
+    // For a caller that draws frames. It publishes a finished move and starts the next one without waiting,
+    // so only the target of the latest call counts.
+    public void MoveInBackground((int cx, int cy, int cz) target)
+    {
+        ValidateMutation();
+        if (moving)
+        {
+            if (!pipeline.MoveFinished)
+                return;
+            FinishMovement();
+        }
+
+        if (target != playerChunkPosition)
+            StartMovement(target);
+    }
+
+    internal void CompleteMovement()
+    {
+        ValidateOwnerThread();
+        if (moving)
+            FinishMovement();
+    }
+
+    private void StartMovement((int cx, int cy, int cz) target)
+    {
+        int revision = pipeline.CompletedRunCount;
+        pipeline.StartMove(target.cx, target.cy, target.cz);
+        movingTarget = target;
+        revisionBeforeMove = revision;
+        moving = true;
+    }
+
+    private void FinishMovement()
+    {
+        moving = false;
+        _ = pipeline.FinishMove();
+        bool bankPublished = false;
+        try
+        {
+            PublishReadyPackets(commitBlockEdit: false, out bankPublished);
+            playerChunkPosition = movingTarget;
+        }
+        catch
+        {
+            if (bankPublished)
+                playerChunkPosition = movingTarget;
+            throw;
         }
     }
 
     internal int RendererSlotCount => currentRenderers.Length;
-    internal NativeStreamingStatistics StreamingStatistics => pipeline.StreamingStatistics;
+    internal NativeStreamingStatistics StreamingStatistics
+    {
+        get
+        {
+            CompleteMovement();
+            return pipeline.StreamingStatistics;
+        }
+    }
 
     public ushort GetBlock(int worldX, int worldY, int worldZ)
     {
         ValidateOwner();
+        CompleteMovement();
         return pipeline.GetBlock(worldX, worldY, worldZ);
     }
 
     public bool SetBlock(int worldX, int worldY, int worldZ, ushort blockId)
     {
         ValidateMutation();
+        CompleteMovement();
         if (!pipeline.BeginBlockEdit(worldX, worldY, worldZ, blockId))
         {
             return false;
@@ -184,6 +236,7 @@ public sealed class NativeWorld : IDisposable, IPlayerChunkPositionSink
     public int Save()
     {
         ValidateMutation();
+        CompleteMovement();
         if (quadsDirectory is null)
         {
             throw new InvalidOperationException("The native world does not have a save directory.");
@@ -218,6 +271,17 @@ public sealed class NativeWorld : IDisposable, IPlayerChunkPositionSink
         if (Interlocked.Exchange(ref disposed, 1) != 0)
             return;
         Exception? failure = null;
+        try
+        {
+            CompleteMovement();
+        }
+#pragma warning disable CA1031 // A failed move has already rolled back; save the edits and release everything before reporting it.
+        catch (Exception exception)
+#pragma warning restore CA1031
+        {
+            failure = exception;
+        }
+
         if (quadsDirectory is not null)
         {
             try
@@ -228,7 +292,7 @@ public sealed class NativeWorld : IDisposable, IPlayerChunkPositionSink
             catch (Exception exception)
 #pragma warning restore CA1031
             {
-                failure = exception;
+                failure = Combine(failure, exception);
             }
         }
 
@@ -252,6 +316,7 @@ public sealed class NativeWorld : IDisposable, IPlayerChunkPositionSink
     public void InspectRenderPackets(NativeChunkRenderPacketAction inspector)
     {
         ValidateMutation();
+        CompleteMovement();
         inspectingPackets = true;
         try
         {
@@ -266,6 +331,7 @@ public sealed class NativeWorld : IDisposable, IPlayerChunkPositionSink
     internal void InspectState(NativeLeaseAction<byte> inspector)
     {
         ValidateMutation();
+        CompleteMovement();
         inspectingPackets = true;
         try
         {
