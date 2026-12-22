@@ -1,6 +1,5 @@
 using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
-using System.Buffers.Binary;
 using MVoxelEngine1.Graphics.Models;
 using MVoxelEngine1.Infrastructure.Models.Generation;
 using MVoxelEngine1.Infrastructure.Models.Terrain;
@@ -12,11 +11,6 @@ namespace MVoxelEngine1.WorldGeneration.Native;
 internal sealed class NativeWorldSaveExporter
 {
     private const int ActiveRecord = 1;
-    private const ushort QuadVersion = 1;
-    private const ushort ChunkVersion = 1;
-    private static ReadOnlySpan<byte> QuadMagic => "MVQH"u8;
-    private static ReadOnlySpan<byte> ChunkMagic => "MVCH"u8;
-    private static ReadOnlySpan<byte> ChunkFooterMagic => "CMD"u8;
 
     private readonly NativeGtrtSession session;
     private readonly NativeLeaseAction<byte> saveAction;
@@ -151,26 +145,21 @@ internal sealed class NativeWorldSaveExporter
         BinaryWriter? destination, int batchX, int batchZ)
     {
         source.Position = 0;
-        Span<byte> header = stackalloc byte[20];
+        Span<byte> header = stackalloc byte[NativeSaveFormat.QuadHeaderSize];
         source.ReadExactly(header);
-        if (!header[..4].SequenceEqual(QuadMagic) ||
-            BinaryPrimitives.ReadUInt16LittleEndian(header[4..]) != QuadVersion ||
-            BinaryPrimitives.ReadInt32LittleEndian(header[8..]) != batchX ||
-            BinaryPrimitives.ReadInt32LittleEndian(header[12..]) != batchZ)
+        NativeSaveFormat.QuadHeader quad = NativeSaveFormat.QuadHeader.Read(header);
+        if (!quad.IsSupported || quad.BatchX != batchX || quad.BatchZ != batchZ)
             throw new InvalidDataException("The existing saved quad header is invalid.");
-        int count = BinaryPrimitives.ReadInt32LittleEndian(header[16..]);
+        int count = quad.ChunkCount;
         if (count < 0)
             throw new InvalidDataException("The existing saved quad record count is invalid.");
-        Span<byte> record = stackalloc byte[16];
+        Span<byte> record = stackalloc byte[NativeSaveFormat.ChunkRecordHeaderSize];
         Span<byte> buffer = stackalloc byte[16_384];
         int copied = 0;
         for (int index = 0; index < count; index++)
         {
             source.ReadExactly(record);
-            int x = BinaryPrimitives.ReadInt32LittleEndian(record);
-            int y = BinaryPrimitives.ReadInt32LittleEndian(record[4..]);
-            int z = BinaryPrimitives.ReadInt32LittleEndian(record[8..]);
-            int bytes = BinaryPrimitives.ReadInt32LittleEndian(record[12..]);
+            (int x, int y, int z, int bytes) = NativeSaveFormat.ChunkRecordHeader.Read(record);
             if (bytes <= 0 || bytes > source.Length - source.Position ||
                 NativeSavePartition.GetBatchIndices(x, z) != (batchX, batchZ))
                 throw new InvalidDataException("An existing saved chunk record is invalid.");
@@ -212,8 +201,8 @@ internal sealed class NativeWorldSaveExporter
 
         Stream stream = writer.BaseStream;
         long chunkStart = stream.Position;
-        writer.Write(ChunkMagic);
-        writer.Write(ChunkVersion);
+        writer.Write(NativeSaveFormat.ChunkMagic);
+        writer.Write(NativeSaveFormat.ChunkVersion);
         writer.Write((ushort)0);
         writer.Write(chunk.ChunkX);
         writer.Write(chunk.ChunkY);
@@ -289,7 +278,7 @@ internal sealed class NativeWorldSaveExporter
         WriteSectionHeader(
             writer,
             kind: 1,
-            payloadLength: 13,
+            payloadLength: NativeSaveFormat.MinimumSectionPayloadSize + sizeof(ushort),
             opaqueCount,
             transparentCount,
             emptyCount);
@@ -323,7 +312,7 @@ internal sealed class NativeWorldSaveExporter
             return false;
 
         int payloadLength = checked(
-            11 + VoxelSection.VoxelCount * sizeof(ushort));
+            NativeSaveFormat.MinimumSectionPayloadSize + VoxelSection.VoxelCount * sizeof(ushort));
         WriteSectionHeader(
             writer,
             kind: 3,
@@ -385,7 +374,7 @@ internal sealed class NativeWorldSaveExporter
         int materializedChunkIndex,
         scoped ref readonly NativeMaterializedChunkRecord chunk)
     {
-        writer.Write(ChunkFooterMagic);
+        writer.Write(NativeSaveFormat.FooterMagic);
         writer.Write(chunk.Temperature);
         writer.Write(chunk.Humidity);
 
@@ -858,7 +847,7 @@ internal sealed class NativeWorldSaveExporter
             return false;
 
         int payloadLength = checked(
-            11 +
+            NativeSaveFormat.MinimumSectionPayloadSize +
             sizeof(byte) +
             sizeof(ushort) +
             palette.Length * sizeof(ushort) +
@@ -921,8 +910,8 @@ internal sealed class NativeWorldSaveExporter
 
     private static void WriteBatchRecordsAndFlush(scoped ref global::MVoxelEngine1.WorldGeneration.Native.NativeGtrtSessionView view, int batchX, int batchZ, int chunkCount, int materializedCount, global::System.IO.FileStream? existing, global::System.IO.FileStream stream, global::System.IO.BinaryWriter writer)
     {
-                    writer.Write(QuadMagic);
-                    writer.Write(QuadVersion);
+                    writer.Write(NativeSaveFormat.QuadMagic);
+                    writer.Write(NativeSaveFormat.QuadVersion);
                     writer.Write((ushort)0);
                     writer.Write(batchX);
                     writer.Write(batchZ);

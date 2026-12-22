@@ -10,14 +10,6 @@ namespace MVoxelEngine1.WorldGeneration.Native;
 
 internal sealed partial class NativeWorldSaveImportPlan
 {
-    private const ushort QuadVersion = 1;
-    private const ushort ChunkVersion = 1;
-    private const int QuadHeaderSize = 20;
-    private const int ChunkRecordHeaderSize = 16;
-    private const int ChunkHeaderSize = 36;
-    private static ReadOnlySpan<byte> QuadMagic => "MVQH"u8;
-    private static ReadOnlySpan<byte> ChunkMagic => "MVCH"u8;
-
     private readonly SavedFile[] files;
     private readonly SavedChunkDescriptor[] savedChunks;
     private readonly NativeLeaseAction<byte> validateChunkAction;
@@ -217,7 +209,7 @@ internal sealed partial class NativeWorldSaveImportPlan
             out batchZ);
         for (int index = 0; index < chunkCount; index++)
         {
-            long payloadOffset = checked(stream.Position + ChunkRecordHeaderSize);
+            long payloadOffset = checked(stream.Position + NativeSaveFormat.ChunkRecordHeaderSize);
             byte[] payload = ReadChunkRecord(
                 reader,
                 batchX,
@@ -367,7 +359,7 @@ internal sealed partial class NativeWorldSaveImportPlan
     {
         int sectionCount = checked(
             sectionCountX * sectionCountY * sectionCountZ);
-        int tableOffset = ChunkHeaderSize;
+        int tableOffset = NativeSaveFormat.ChunkHeaderSize;
         for (int sectionIndex = 0;
              sectionIndex < sectionCount;
              sectionIndex++)
@@ -438,7 +430,7 @@ internal sealed partial class NativeWorldSaveImportPlan
         {
             uint offset = BinaryPrimitives.ReadUInt32LittleEndian(
                 payload.AsSpan(
-                    ChunkHeaderSize + sectionIndex * sizeof(uint)));
+                    NativeSaveFormat.ChunkHeaderSize + sectionIndex * sizeof(uint)));
             if (offset == 0)
                 continue;
 
@@ -607,20 +599,20 @@ internal sealed partial class NativeWorldSaveImportPlan
             expectedSectionCountY *
             expectedSectionCountZ);
         int tableSize = checked(expectedSectionCount * sizeof(uint));
-        if (payload.Length < ChunkHeaderSize + tableSize ||
-            !payload[..4].SequenceEqual(ChunkMagic) ||
-            BinaryPrimitives.ReadUInt16LittleEndian(payload[4..]) !=
-                ChunkVersion ||
-            BinaryPrimitives.ReadInt32LittleEndian(payload[8..]) != chunkX ||
-            BinaryPrimitives.ReadInt32LittleEndian(payload[12..]) != chunkY ||
-            BinaryPrimitives.ReadInt32LittleEndian(payload[16..]) != chunkZ ||
-            BinaryPrimitives.ReadInt32LittleEndian(payload[20..]) !=
+        if (payload.Length < NativeSaveFormat.ChunkHeaderSize + tableSize ||
+            !payload[..NativeSaveFormat.MagicSize].SequenceEqual(NativeSaveFormat.ChunkMagic) ||
+            BinaryPrimitives.ReadUInt16LittleEndian(payload[NativeSaveFormat.VersionOffset..]) !=
+                NativeSaveFormat.ChunkVersion ||
+            BinaryPrimitives.ReadInt32LittleEndian(payload[NativeSaveFormat.ChunkXOffset..]) != chunkX ||
+            BinaryPrimitives.ReadInt32LittleEndian(payload[NativeSaveFormat.ChunkYOffset..]) != chunkY ||
+            BinaryPrimitives.ReadInt32LittleEndian(payload[NativeSaveFormat.ChunkZOffset..]) != chunkZ ||
+            BinaryPrimitives.ReadInt32LittleEndian(payload[NativeSaveFormat.ChunkSectionCountXOffset..]) !=
                 expectedSectionCountX ||
-            BinaryPrimitives.ReadInt32LittleEndian(payload[24..]) !=
+            BinaryPrimitives.ReadInt32LittleEndian(payload[NativeSaveFormat.ChunkSectionCountYOffset..]) !=
                 expectedSectionCountY ||
-            BinaryPrimitives.ReadInt32LittleEndian(payload[28..]) !=
+            BinaryPrimitives.ReadInt32LittleEndian(payload[NativeSaveFormat.ChunkSectionCountZOffset..]) !=
                 expectedSectionCountZ ||
-            BinaryPrimitives.ReadInt32LittleEndian(payload[32..]) !=
+            BinaryPrimitives.ReadInt32LittleEndian(payload[NativeSaveFormat.ChunkSectionsPerChunkOffset..]) !=
                 expectedSectionCount)
         {
             throw new InvalidDataException(
@@ -632,7 +624,7 @@ internal sealed partial class NativeWorldSaveImportPlan
             IsUniform = true
         };
         bool uniformIdSet = false;
-        int recordsStart = checked(ChunkHeaderSize + tableSize);
+        int recordsStart = checked(NativeSaveFormat.ChunkHeaderSize + tableSize);
         int recordsEnd = recordsStart;
         ValidateSavedSectionTable(payload, chunkX, chunkY, chunkZ, expectedSectionCount, ref shape, ref uniformIdSet, recordsStart, ref recordsEnd);
         return FinishAnalyzeChunkPhase(payload, ref shape, recordsEnd);
@@ -642,14 +634,14 @@ internal sealed partial class NativeWorldSaveImportPlan
         ReadOnlySpan<byte> chunk,
         int recordOffset)
     {
-        if ((uint)recordOffset > (uint)(chunk.Length - 3))
+        if ((uint)recordOffset > (uint)(chunk.Length - NativeSaveFormat.SectionRecordHeaderSize))
             throw new InvalidDataException("A saved section record is incomplete.");
 
         byte kindValue = chunk[recordOffset];
         ushort payloadLength = BinaryPrimitives.ReadUInt16LittleEndian(
-            chunk.Slice(recordOffset + 1, sizeof(ushort)));
-        int payloadOffset = checked(recordOffset + 3);
-        if (payloadLength < 11 ||
+            chunk.Slice(recordOffset + NativeSaveFormat.SectionPayloadLengthOffset, sizeof(ushort)));
+        int payloadOffset = checked(recordOffset + NativeSaveFormat.SectionRecordHeaderSize);
+        if (payloadLength < NativeSaveFormat.MinimumSectionPayloadSize ||
             payloadOffset > chunk.Length - payloadLength)
         {
             throw new InvalidDataException("A saved section payload is invalid.");
@@ -688,8 +680,7 @@ internal sealed partial class NativeWorldSaveImportPlan
         int paletteOffset = checked(payloadOffset + reader.Position);
         reader.Skip(checked(paletteCount * sizeof(ushort)));
         int wordCount = reader.ReadInt32();
-        int minimumWordCount = checked(
-            (VoxelSection.VoxelCount * bitsPerIndex + 31) / 32);
+        int minimumWordCount = NativeSaveFormat.PackedWordCount(bitsPerIndex);
         if (wordCount < minimumWordCount)
         {
             throw new InvalidDataException(
@@ -713,22 +704,21 @@ internal sealed partial class NativeWorldSaveImportPlan
         out int batchX,
         out int batchZ)
     {
-        Span<byte> header = stackalloc byte[QuadHeaderSize];
+        Span<byte> header = stackalloc byte[NativeSaveFormat.QuadHeaderSize];
         ReadExactly(reader.BaseStream, header);
-        if (!header[..4].SequenceEqual(QuadMagic) ||
-            BinaryPrimitives.ReadUInt16LittleEndian(header[4..]) !=
-                QuadVersion)
+        NativeSaveFormat.QuadHeader quad = NativeSaveFormat.QuadHeader.Read(header);
+        if (!quad.IsSupported)
         {
             throw new InvalidDataException("The saved quad header is invalid.");
         }
 
-        batchX = BinaryPrimitives.ReadInt32LittleEndian(header[8..]);
-        batchZ = BinaryPrimitives.ReadInt32LittleEndian(header[12..]);
-        int chunkCount = BinaryPrimitives.ReadInt32LittleEndian(header[16..]);
+        batchX = quad.BatchX;
+        batchZ = quad.BatchZ;
+        int chunkCount = quad.ChunkCount;
         if (chunkCount < 0 ||
             chunkCount >
                 (reader.BaseStream.Length - reader.BaseStream.Position) /
-                ChunkRecordHeaderSize)
+                NativeSaveFormat.ChunkRecordHeaderSize)
         {
             throw new InvalidDataException(
                 "The saved quad chunk count is invalid.");
@@ -744,12 +734,9 @@ internal sealed partial class NativeWorldSaveImportPlan
         out int chunkY,
         out int chunkZ)
     {
-        Span<byte> header = stackalloc byte[ChunkRecordHeaderSize];
+        Span<byte> header = stackalloc byte[NativeSaveFormat.ChunkRecordHeaderSize];
         ReadExactly(reader.BaseStream, header);
-        chunkX = BinaryPrimitives.ReadInt32LittleEndian(header);
-        chunkY = BinaryPrimitives.ReadInt32LittleEndian(header[4..]);
-        chunkZ = BinaryPrimitives.ReadInt32LittleEndian(header[8..]);
-        int payloadLength = BinaryPrimitives.ReadInt32LittleEndian(header[12..]);
+        (chunkX, chunkY, chunkZ, int payloadLength) = NativeSaveFormat.ChunkRecordHeader.Read(header);
         (int expectedBatchX, int expectedBatchZ) =
             NativeSavePartition.GetBatchIndices(chunkX, chunkZ);
         if (expectedBatchX != batchX || expectedBatchZ != batchZ ||
@@ -989,10 +976,10 @@ internal sealed partial class NativeWorldSaveImportPlan
         if (recordsEnd < payload.Length)
         {
             ReadOnlySpan<byte> footer = payload[recordsEnd..];
-            if (footer.Length < 20 || !footer[..3].SequenceEqual("CMD"u8))
+            if (footer.Length < NativeSaveFormat.FooterSize || !footer[..NativeSaveFormat.FooterMagicSize].SequenceEqual(NativeSaveFormat.FooterMagic))
                 throw new InvalidDataException("The saved chunk metadata footer is invalid.");
-            shape.Temperature = BinaryPrimitives.ReadSingleLittleEndian(footer[3..]);
-            shape.Humidity = BinaryPrimitives.ReadSingleLittleEndian(footer[7..]);
+            shape.Temperature = BinaryPrimitives.ReadSingleLittleEndian(footer[NativeSaveFormat.FooterTemperatureOffset..]);
+            shape.Humidity = BinaryPrimitives.ReadSingleLittleEndian(footer[NativeSaveFormat.FooterHumidityOffset..]);
         }
 
         if (shape.IsUniform)
@@ -1090,7 +1077,7 @@ internal sealed partial class NativeWorldSaveImportPlan
         var usedOffsets = new HashSet<int>();
         for (int sectionIndex = 0; sectionIndex < expectedSectionCount; sectionIndex++)
         {
-            int tableOffset = checked(ChunkHeaderSize + sectionIndex * sizeof(uint));
+            int tableOffset = checked(NativeSaveFormat.ChunkHeaderSize + sectionIndex * sizeof(uint));
             uint rawOffset = BinaryPrimitives.ReadUInt32LittleEndian(payload.Slice(tableOffset, sizeof(uint)));
             SavedSection section;
             if (rawOffset == 0)
@@ -1106,8 +1093,8 @@ internal sealed partial class NativeWorldSaveImportPlan
                 }
 
                 section = ParseSection(payload, offset);
-                int payloadLength = BinaryPrimitives.ReadUInt16LittleEndian(payload.Slice(offset + 1, sizeof(ushort)));
-                recordsEnd = Math.Max(recordsEnd, checked(offset + 3 + payloadLength));
+                int payloadLength = BinaryPrimitives.ReadUInt16LittleEndian(payload.Slice(offset + NativeSaveFormat.SectionPayloadLengthOffset, sizeof(ushort)));
+                recordsEnd = Math.Max(recordsEnd, checked(offset + NativeSaveFormat.SectionRecordHeaderSize + payloadLength));
             }
 
             AccumulateSavedSectionShape(ref shape, ref uniformIdSet, section);

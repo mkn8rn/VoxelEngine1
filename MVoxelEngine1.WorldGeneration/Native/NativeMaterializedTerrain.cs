@@ -513,7 +513,7 @@ internal static class NativeMaterializedTerrain
 
     internal static bool TryImportPackedSection(scoped ref NativeGtrtSessionView session, int materializedChunkIndex, int sectionIndex, byte bitsPerIndex, scoped ReadOnlySpan<ushort> palette, scoped ReadOnlySpan<uint> packedWords)
     {
-        int minimumWordCount = bitsPerIndex is> 0 and <= 16 ? checked((VoxelSection.VoxelCount * bitsPerIndex + 31) / 32) : -1;
+        int minimumWordCount = bitsPerIndex is> 0 and <= 16 ? NativeSaveFormat.PackedWordCount(bitsPerIndex) : -1;
         if (palette.IsEmpty || palette.Length > ushort.MaxValue || minimumWordCount < 0 || packedWords.Length < minimumWordCount || !CanImportSection(ref session, materializedChunkIndex, sectionIndex, out int mapIndex, out int sectionRecordIndex))
         {
             session.Fail(NativeGtrtFailureCode.InvalidMaterializedTerrain);
