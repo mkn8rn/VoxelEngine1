@@ -98,6 +98,64 @@ namespace MVoxelEngine1.Tests
             Assert.Equal(123456, reader.seed);
         }
 
+        [Fact]
+        public void ARequestedNameAndSeedReuseTheSavedWorld()
+        {
+            using TestWorkspace workspace = TestPaths.CreateWorkspace();
+            string defaultGame = LoadDefaultGame(workspace.GameDataRoot);
+            string worldsDirectory = Path.Combine(defaultGame, "Saves", "Worlds");
+            int foldersBefore = Directory.GetDirectories(worldsDirectory).Length;
+
+            var first = new WorldLoader();
+            first.ChooseWorld("Same", 5);
+            var second = new WorldLoader();
+            second.ChooseWorld("Same", 5);
+
+            Assert.Equal(first.ID, second.ID);
+            Assert.Equal(foldersBefore + 1, Directory.GetDirectories(worldsDirectory).Length);
+
+            var other = new WorldLoader();
+            other.ChooseWorld("Same", 6);
+            Assert.NotEqual(first.ID, other.ID);
+        }
+
+        [Fact]
+        public void EachListNumberLoadsTheSaveShownAtThatNumber()
+        {
+            using TestWorkspace workspace = TestPaths.CreateWorkspace();
+            _ = LoadDefaultGame(workspace.GameDataRoot);
+            new WorldLoader().CreateWorldSave("Same", 5);
+            new WorldLoader().CreateWorldSave("Same", 6);
+
+            (int seed, string listing) first = PickWorld(1);
+            (int seed, string listing) second = PickWorld(2);
+
+            Assert.NotEqual(first.seed, second.seed);
+            Assert.Contains($"1. Same, seed: {first.seed}", first.listing, StringComparison.Ordinal);
+            Assert.Contains($"2. Same, seed: {second.seed}", second.listing, StringComparison.Ordinal);
+        }
+
+        private static (int seed, string listing) PickWorld(int number)
+        {
+            TextReader originalInput = Console.In;
+            TextWriter originalOutput = Console.Out;
+            using var input = new StringReader($"{number}{Environment.NewLine}");
+            using var output = new StringWriter(System.Globalization.CultureInfo.CurrentCulture);
+            try
+            {
+                Console.SetIn(input);
+                Console.SetOut(output);
+                var loader = new WorldLoader();
+                loader.ChooseWorld();
+                return (loader.seed, output.ToString());
+            }
+            finally
+            {
+                Console.SetIn(originalInput);
+                Console.SetOut(originalOutput);
+            }
+        }
+
         private static string LoadDefaultGame(string gameDataRoot)
         {
             Assert.True(Directory.Exists(gameDataRoot), $"GameData directory was not copied to {gameDataRoot}.");

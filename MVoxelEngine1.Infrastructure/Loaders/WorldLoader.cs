@@ -15,6 +15,7 @@ namespace MVoxelEngine1.Infrastructure.Loaders
         public string currentWorldSavedChunksSubDirectory { get; set; } = "chunks";
 
         private readonly Dictionary<Guid, string> worldSaves = new();
+        private readonly List<WorldSaveData> detectedSaves = new();
 
         public IReadOnlyDictionary<Guid, string> WorldSaves => worldSaves;
 
@@ -25,7 +26,7 @@ namespace MVoxelEngine1.Infrastructure.Loaders
                 string resolvedWorldName = string.IsNullOrWhiteSpace(requestedWorldName)
                     ? $"World{requestedSeed.Value}"
                     : requestedWorldName;
-                CreateWorldSave(resolvedWorldName, requestedSeed.Value);
+                LoadOrCreateWorldSave(resolvedWorldName, requestedSeed.Value);
                 return;
             }
 
@@ -40,9 +41,8 @@ namespace MVoxelEngine1.Infrastructure.Loaders
             Console.WriteLine(EngineMessages.SelectWorld);
             Console.WriteLine(EngineMessages.GenerateNewWorld);
 
-            List<string> worldSaveNames = worldSaves.Values.ToList();
-            for (int index = 0; index < worldSaveNames.Count; index++)
-                Console.WriteLine(index + 1 + ". " + worldSaveNames[index]);
+            for (int index = 0; index < detectedSaves.Count; index++)
+                Console.WriteLine($"{index + 1}. {detectedSaves[index].Name}, seed: {detectedSaves[index].Seed}");
 
             string? input = Console.ReadLine();
             if (!int.TryParse(input, out int selectedWorldIndex))
@@ -54,12 +54,31 @@ namespace MVoxelEngine1.Infrastructure.Loaders
                 return;
             }
 
-            if (selectedWorldIndex < 1 || selectedWorldIndex > worldSaves.Count)
+            if (selectedWorldIndex < 1 || selectedWorldIndex > detectedSaves.Count)
                 throw new InvalidOperationException("World selection is outside the valid range.");
 
-            string selectedWorld = worldSaveNames[selectedWorldIndex - 1];
-            Guid selectedWorldId = worldSaves.First(item => string.Equals(item.Value, selectedWorld, StringComparison.Ordinal)).Key;
-            LoadWorldSave(selectedWorldId);
+            LoadWorldSave(detectedSaves[selectedWorldIndex - 1].ID);
+        }
+
+        private void LoadOrCreateWorldSave(string name, int worldSeed)
+        {
+            DetectWorldSaves();
+            WorldSaveData[] matches = detectedSaves
+                .Where(save => save.Seed == worldSeed && string.Equals(save.Name, name, StringComparison.OrdinalIgnoreCase))
+                .ToArray();
+            if (matches.Length == 0)
+            {
+                CreateWorldSave(name, worldSeed);
+                return;
+            }
+
+            Guid latestId = matches
+                .MaxBy(save => File.GetLastWriteTimeUtc(Path.Combine(GameManager.settings.savesWorldDirectory, save.ID.ToString(), currentWorldDataFile)))
+                .ID;
+            if (matches.Length > 1)
+                Console.WriteLine($"{matches.Length} saves are named {name} with seed {worldSeed}; loading the one written last, id: {latestId}");
+
+            LoadWorldSave(latestId);
         }
 
         public void CreateWorldSave(string name, int worldSeed)
@@ -95,6 +114,7 @@ namespace MVoxelEngine1.Infrastructure.Loaders
             string savesDirectory = GameManager.settings.savesWorldDirectory;
             Directory.CreateDirectory(savesDirectory);
             worldSaves.Clear();
+            detectedSaves.Clear();
 
             foreach (string worldRoot in Directory.GetDirectories(savesDirectory))
             {
@@ -109,6 +129,7 @@ namespace MVoxelEngine1.Infrastructure.Loaders
                 if (!worldSaves.TryAdd(data.ID, data.Name))
                     throw new InvalidDataException($"Duplicate world ID '{data.ID}' was found at {worldDataPath}.");
 
+                detectedSaves.Add(data);
                 Console.WriteLine($"Detected world save: {data.Name}, id: {data.ID}");
             }
         }
