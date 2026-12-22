@@ -7,6 +7,7 @@ namespace MVoxelEngine1.Infrastructure.Loaders
     public class WorldLoader
     {
         public const string SavedQuadsDirectoryName = "quads";
+        public const string SavedQuadFilePattern = "quad*x*.bin";
 
         public Guid ID { get; set; }
         public Guid RegionID { get; set; }
@@ -99,7 +100,8 @@ namespace MVoxelEngine1.Infrastructure.Loaders
             if (!Directory.Exists(quadsDirectory))
                 return DateTime.MinValue;
 
-            return Directory.GetFiles(quadsDirectory)
+            // An interrupted save leaves a temporary file here, which holds no saved blocks.
+            return Directory.GetFiles(quadsDirectory, SavedQuadFilePattern)
                 .Select(File.GetLastWriteTimeUtc)
                 .DefaultIfEmpty(DateTime.MinValue)
                 .Max();

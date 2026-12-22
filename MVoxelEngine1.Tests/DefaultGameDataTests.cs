@@ -146,6 +146,33 @@ namespace MVoxelEngine1.Tests
         }
 
         [Fact]
+        public void ATemporaryFileLeftByAnInterruptedSaveIsNotASavedBlock()
+        {
+            using TestWorkspace workspace = TestPaths.CreateWorkspace();
+            string defaultGame = LoadDefaultGame(workspace.GameDataRoot);
+            string worldsDirectory = Path.Combine(defaultGame, "Saves", "Worlds");
+            var saved = new WorldLoader();
+            saved.CreateWorldSave("Same", 5);
+            var interrupted = new WorldLoader();
+            interrupted.CreateWorldSave("Same", 5);
+
+            var created = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+            foreach ((WorldLoader world, string fileName, int hours) in new[] { (saved, "quad0x0.bin", 1), (interrupted, ".quad0x0.bin.abc.tmp", 2) })
+            {
+                string quadsDirectory = Path.Combine(worldsDirectory, world.ID.ToString(), world.RegionID.ToString(), WorldLoader.SavedQuadsDirectoryName);
+                Directory.CreateDirectory(quadsDirectory);
+                string file = Path.Combine(quadsDirectory, fileName);
+                File.WriteAllBytes(file, []);
+                File.SetLastWriteTimeUtc(file, created.AddHours(hours));
+            }
+
+            var loader = new WorldLoader();
+            loader.ChooseWorld("Same", 5);
+
+            Assert.Equal(saved.ID, loader.ID);
+        }
+
+        [Fact]
         public void EachListNumberLoadsTheSaveShownAtThatNumber()
         {
             using TestWorkspace workspace = TestPaths.CreateWorkspace();

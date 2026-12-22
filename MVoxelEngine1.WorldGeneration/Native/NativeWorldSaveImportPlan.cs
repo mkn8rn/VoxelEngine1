@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Diagnostics;
 using System.Security.Cryptography;
+using MVoxelEngine1.Infrastructure.Loaders;
 using MVoxelEngine1.Infrastructure.Models;
 using MVoxelEngine1.Infrastructure.Models.Generation;
 using MVoxelEngine1.WorldGeneration.Terrain;
@@ -930,7 +931,7 @@ internal sealed partial class NativeWorldSaveImportPlan
 
         string[] paths = Directory.GetFiles(
             quadsDirectory,
-            "quad*x*.bin",
+            WorldLoader.SavedQuadFilePattern,
             SearchOption.TopDirectoryOnly);
         Array.Sort(paths, StringComparer.Ordinal);
         var preparedFiles = new SavedFile[paths.Length];
