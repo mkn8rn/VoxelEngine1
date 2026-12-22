@@ -52,15 +52,14 @@ internal sealed partial class NativeGtrtSession
         try
         {
             storage.Access(CreateGrowthStorage);
-            previousGrowthStorage = NativeTransfer<byte>.Move(ref storage);
+            NativeTransfer<byte> replacedStorage = NativeTransfer<byte>.Move(ref storage);
             try
             {
                 storage = NativeTransfer<byte>.Move(ref pendingGrowthStorage);
             }
             finally
             {
-                previousGrowthStorage!.Dispose();
-                previousGrowthStorage = null;
+                replacedStorage.Dispose();
             }
         }
         finally
@@ -100,7 +99,6 @@ internal sealed partial class NativeGtrtSession
     private NativeGtrtSessionHeader pendingGrowthHeader;
     private NativeGtrtSessionLayout pendingGrowthLayout;
     private NativeTransfer<byte>? pendingGrowthStorage;
-    private NativeTransfer<byte>? previousGrowthStorage;
     private static NativeSessionStorageInfo ReadGrowthInfo(scoped NativeLeaseView<byte> owner)
     {
         var view = new NativeGtrtSessionView(owner.AsSpan());

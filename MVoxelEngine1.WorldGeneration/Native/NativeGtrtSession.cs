@@ -190,14 +190,6 @@ internal sealed partial class NativeGtrtSession : IDisposable
             finally
             {
                 pendingGrowthStorage = null;
-                try
-                {
-                    previousGrowthStorage?.Dispose();
-                }
-                finally
-                {
-                    previousGrowthStorage = null;
-                }
             }
         }
     }
