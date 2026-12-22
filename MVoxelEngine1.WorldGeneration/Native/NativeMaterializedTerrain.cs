@@ -306,7 +306,7 @@ internal static class NativeMaterializedTerrain
                 newRawSections++;
         }
 
-        requirements = new NativeMaterializedStorageRequirements(checked(session.State.MaterializedChunkCount + (materializedIndex < 0 ? 1 : 0)), checked(session.State.MaterializedSectionCount + newSections), checked(session.State.MaterializedRawSectionCount + newRawSections));
+        requirements = new NativeMaterializedStorageRequirements(checked(session.State.MaterializedChunkCount + (materializedIndex < 0 ? 1 : 0)), checked(session.State.MaterializedSectionCount + newSections), checked(session.State.MaterializedRawSectionCount + newRawSections), 0, 0);
         return true;
     }
 

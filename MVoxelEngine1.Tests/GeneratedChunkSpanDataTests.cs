@@ -936,7 +936,7 @@ namespace MVoxelEngine1.Tests
 
         private static void ValidateAssertNativeGeneratedPacketMatchesManagedRectangleWordsEvidence(global::MVoxelEngine1.Infrastructure.Models.Generation.GeneratedChunkSpanData source, global::MVoxelEngine1.Graphics.Terrain.ReferenceChunkRender managed, uint[] expectedOpaque, uint[] expectedTransparent, global::MVoxelEngine1.WorldGeneration.Native.NativeGameSnapshot snapshot)
         {
-            var layout = new NativeGtrtSessionLayout(
+            var layout = NativeGtrtDefaults.Layout(
                 chunkSizeX: source.Width,
                 chunkSizeY: source.Height,
                 chunkSizeZ: source.Depth,

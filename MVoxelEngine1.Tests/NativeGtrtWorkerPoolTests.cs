@@ -54,7 +54,7 @@ public sealed class NativeGtrtWorkerPoolTests
         var atlas = new BlockTextureAtlas(
             BlockTextureAtlasUploadMode.SimulatedGpuUpload);
         using NativeGameSnapshot game = NativeGameSnapshot.Create(atlas);
-        using NativeGtrtSession session = NativeGtrtSession.Create(
+        using NativeGtrtSession session = NativeGtrtDefaults.Session(
             CreateSmallSettings(),
             game,
             generationWorkerCount: 2,
@@ -255,7 +255,7 @@ public sealed class NativeGtrtWorkerPoolTests
         byte[] gameBytes = game.CopyBytes();
         var gameView = new NativeGameSnapshotView(gameBytes);
 
-        var concurrentLayout = new NativeGtrtSessionLayout(
+        var concurrentLayout = NativeGtrtDefaults.Layout(
             chunkSizeX: 4,
             chunkSizeY: 8,
             chunkSizeZ: 4,
@@ -453,7 +453,7 @@ public sealed class NativeGtrtWorkerPoolTests
                    streamGeneration: streamGeneration))
         {
             using var allocationScope = new NoGcAllocationScope();
-            workers.Run(123456);
+            workers.Run(123456, 0, 0, 0);
             var samples = new NativeWorkerAllocationSample[workers.WorkerCount];
             workers.CopyAllocationSamples(samples);
             foreach (NativeWorkerAllocationSample sample in samples)
@@ -464,7 +464,7 @@ public sealed class NativeGtrtWorkerPoolTests
             Assert.Equal(0, workers.MaximumManagedAllocationBytes);
         }
 
-        var sequentialLayout = new NativeGtrtSessionLayout(
+        var sequentialLayout = NativeGtrtDefaults.Layout(
             chunkSizeX: 4,
             chunkSizeY: 8,
             chunkSizeZ: 4,

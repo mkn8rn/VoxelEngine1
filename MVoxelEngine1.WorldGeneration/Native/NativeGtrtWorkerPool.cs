@@ -121,7 +121,7 @@ internal sealed class NativeGtrtWorkerPool : IDisposable
             destination[index] = workers[index].AllocationSample;
     }
 
-    internal void Run(long seed, int centerChunkX = 0, int centerChunkY = 0, int centerChunkZ = 0)
+    internal void Run(long seed, int centerChunkX, int centerChunkY, int centerChunkZ)
     {
         int priorState;
         while (true)

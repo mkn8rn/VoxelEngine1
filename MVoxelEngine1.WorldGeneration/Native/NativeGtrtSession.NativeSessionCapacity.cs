@@ -8,7 +8,7 @@ internal sealed partial class NativeGtrtSession
 {
     // One NAM byte owner has an Int32 length. Leave headroom below that limit.
     internal const int MaximumSessionByteCount = 2_000_000_000;
-    internal void EnsureMaterializedCapacity(NativeMaterializedStorageRequirements requirements, int maximumByteCount = MaximumSessionByteCount)
+    internal void EnsureMaterializedCapacity(NativeMaterializedStorageRequirements requirements, int maximumByteCount)
     {
         ObjectDisposedException.ThrowIf(storage is null, this);
         NativeSessionStorageInfo info = storage.Read(ReadGrowthInfo);
@@ -20,7 +20,7 @@ internal sealed partial class NativeGtrtSession
         ReplaceStorage(previous, layout);
     }
 
-    internal void ExpandPacketStorage(int maximumByteCount = MaximumSessionByteCount)
+    internal void ExpandPacketStorage(int maximumByteCount)
     {
         ObjectDisposedException.ThrowIf(storage is null, this);
         NativeSessionStorageInfo info = storage.Read(ReadGrowthInfo);

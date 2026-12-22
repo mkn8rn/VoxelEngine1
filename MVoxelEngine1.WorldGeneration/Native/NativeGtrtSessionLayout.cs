@@ -14,7 +14,7 @@ internal readonly struct NativeGtrtSessionLayout
     internal const int DefaultMaterializedChunkCapacity = 64;
     internal const int DefaultMaterializedSectionCapacity = 4_096;
 #pragma warning disable MA0051 // Immutable native layout properties must be assigned in this constructor; keeping the complete versioned mapping together preserves ABI auditability.
-    internal NativeGtrtSessionLayout(int chunkSizeX, int chunkSizeY, int chunkSizeZ, int lod1Radius, NativeTerrainMaterialSet materials, int generationWorkerCount = 1, int meshWorkerCount = 1, int packetWordCapacity = 0, int gameSnapshotByteCount = 0, int materializedChunkCapacity = 0, int materializedSectionCapacity = 0, int materializedRawSectionCapacity = -1, int materializedPaletteCapacity = 0, int materializedPackedWordCapacity = 0)
+    internal NativeGtrtSessionLayout(int chunkSizeX, int chunkSizeY, int chunkSizeZ, int lod1Radius, NativeTerrainMaterialSet materials, int generationWorkerCount, int meshWorkerCount, int packetWordCapacity, int gameSnapshotByteCount, int materializedChunkCapacity, int materializedSectionCapacity, int materializedRawSectionCapacity, int materializedPaletteCapacity, int materializedPackedWordCapacity)
 #pragma warning restore MA0051
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(chunkSizeX);
@@ -215,10 +215,10 @@ internal readonly struct NativeGtrtSessionLayout
     internal NativeStreamingLayout Streaming { get; }
     internal int TotalByteCount { get; }
 
-    internal static NativeGtrtSessionLayout Create(GameSettings settings, NativeTerrainMaterialSet materials, int generationWorkerCount = 1, int meshWorkerCount = 1, int gameSnapshotByteCount = 0, int materializedChunkCapacity = 0, int materializedSectionCapacity = 0, int materializedRawSectionCapacity = -1, int materializedPaletteCapacity = 0, int materializedPackedWordCapacity = 0)
+    internal static NativeGtrtSessionLayout Create(GameSettings settings, NativeTerrainMaterialSet materials, int generationWorkerCount, int meshWorkerCount, int gameSnapshotByteCount, int materializedChunkCapacity, int materializedSectionCapacity, int materializedRawSectionCapacity, int materializedPaletteCapacity, int materializedPackedWordCapacity)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        return new NativeGtrtSessionLayout(settings.chunkMaxX, settings.chunkMaxY, settings.chunkMaxZ, settings.lod1RenderDistance, materials, generationWorkerCount, meshWorkerCount, gameSnapshotByteCount: gameSnapshotByteCount, materializedChunkCapacity: materializedChunkCapacity, materializedSectionCapacity: materializedSectionCapacity, materializedRawSectionCapacity: materializedRawSectionCapacity, materializedPaletteCapacity: materializedPaletteCapacity, materializedPackedWordCapacity: materializedPackedWordCapacity);
+        return new NativeGtrtSessionLayout(settings.chunkMaxX, settings.chunkMaxY, settings.chunkMaxZ, settings.lod1RenderDistance, materials, generationWorkerCount, meshWorkerCount, packetWordCapacity: 0, gameSnapshotByteCount: gameSnapshotByteCount, materializedChunkCapacity: materializedChunkCapacity, materializedSectionCapacity: materializedSectionCapacity, materializedRawSectionCapacity: materializedRawSectionCapacity, materializedPaletteCapacity: materializedPaletteCapacity, materializedPackedWordCapacity: materializedPackedWordCapacity);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

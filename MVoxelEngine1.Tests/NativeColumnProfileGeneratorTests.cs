@@ -78,7 +78,7 @@ public sealed class NativeColumnProfileGeneratorTests
     [Fact]
     public void GenerationWorkspaceRejectsConcurrentReuse()
     {
-        var layout = new NativeGtrtSessionLayout(
+        var layout = NativeGtrtDefaults.Layout(
             chunkSizeX: 4,
             chunkSizeY: 8,
             chunkSizeZ: 4,
@@ -108,7 +108,7 @@ public sealed class NativeColumnProfileGeneratorTests
         Biome biome = CreateBiome();
         NativeBiomeDescriptor nativeBiome = new(biome, 0, 0);
         var harness = new ProfileGenerationHarness(nativeBiome);
-        var layout = new NativeGtrtSessionLayout(
+        var layout = NativeGtrtDefaults.Layout(
             chunkSizeX: 16,
             chunkSizeY: 16,
             chunkSizeZ: 16,
@@ -333,7 +333,7 @@ public sealed class NativeColumnProfileGeneratorTests
 
     private static void ValidateNativeProfilesAndSummaryMatchManagedReferenceEvidence(int chunkX, int chunkZ, int size, long seed, global::MVoxelEngine1.WorldGeneration.Native.NativeBiomeDescriptor nativeBiome, global::MVoxelEngine1.Infrastructure.Models.Generation.BlockColumnProfile[] expected, global::MVoxelEngine1.WorldGeneration.Terrain.ColumnUniformRanges expectedSummary)
     {
-        var layout = new NativeGtrtSessionLayout(
+        var layout = NativeGtrtDefaults.Layout(
             size,
             chunkSizeY: 16,
             size,

@@ -47,7 +47,7 @@ public sealed class NativeGeneratedMeshTests
         NativeTerrainMaterialSet materials = transparent ? new NativeTerrainMaterialSet(
             CreateTransparentMaterial(BaseBlockType.Stone), CreateTransparentMaterial(BaseBlockType.Soil),
             CreateTransparentMaterial(BaseBlockType.Water)) : NativeTerrainMaterialSet.CreateConventional();
-        var layout = new NativeGtrtSessionLayout(16, 16, 16, 0, materials,
+        var layout = NativeGtrtDefaults.Layout(16, 16, 16, 0, materials,
             generationWorkerCount: 1, meshWorkerCount: 1, packetWordCapacity: 65_536);
         using NativeGtrtSession session = NativeGtrtSession.Create(layout);
         session.PublishSeed(123456);
@@ -105,7 +105,7 @@ public sealed class NativeGeneratedMeshTests
             CreateTransparentMaterial(BaseBlockType.Soil),
             CreateTransparentMaterial(BaseBlockType.Water));
         Assert.True(NativeTransparentProfileMesh.Supports(in materials));
-        var layout = new NativeGtrtSessionLayout(16, 16, 16, 0, materials,
+        var layout = NativeGtrtDefaults.Layout(16, 16, 16, 0, materials,
             generationWorkerCount: 1, meshWorkerCount: 1, packetWordCapacity: 65_536);
         using NativeGtrtSession session = NativeGtrtSession.Create(layout);
         session.PublishSeed(123456);
@@ -168,7 +168,7 @@ public sealed class NativeGeneratedMeshTests
         using NativeGameSnapshot game = NativeGameSnapshot.Create(atlas);
         byte[] snapshot = game.CopyBytes();
         var gameView = new NativeGameSnapshotView(snapshot);
-        var layout = new NativeGtrtSessionLayout(16, 16, 16, 0, gameView.GetGeneratedMaterials(),
+        var layout = NativeGtrtDefaults.Layout(16, 16, 16, 0, gameView.GetGeneratedMaterials(),
             packetWordCapacity: 1024, gameSnapshotByteCount: snapshot.Length,
             materializedChunkCapacity: 6, materializedSectionCapacity: 6);
         using NativeGtrtSession session = NativeGtrtSession.Create(layout, game);
@@ -441,7 +441,7 @@ public sealed class NativeGeneratedMeshTests
 
     private static NativeGtrtSession CreateSession()
     {
-        var layout = new NativeGtrtSessionLayout(
+        var layout = NativeGtrtDefaults.Layout(
             chunkSizeX: 16,
             chunkSizeY: 16,
             chunkSizeZ: 16,
@@ -458,7 +458,7 @@ public sealed class NativeGeneratedMeshTests
     {
         byte[] snapshotBytes = game.CopyBytes();
         var gameView = new NativeGameSnapshotView(snapshotBytes);
-        var layout = new NativeGtrtSessionLayout(
+        var layout = NativeGtrtDefaults.Layout(
             chunkSizeX: 16,
             chunkSizeY: 16,
             chunkSizeZ: 16,

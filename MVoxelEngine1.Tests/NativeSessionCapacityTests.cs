@@ -23,7 +23,7 @@ public sealed class NativeSessionCapacityTests
                 streaming.FreeRanges, streaming.FreeRangeCapacity * Unsafe.SizeOf<NativePacketWordRange>()));
             ranges[0] = new NativePacketWordRange { Offset = 20, Count = capacity - 20 };
         });
-        session.ExpandPacketStorage();
+        session.ExpandPacketStorage(NativeGtrtSession.MaximumSessionByteCount);
         session.Access(owner =>
         {
             var view = new NativeGtrtSessionView(owner.AsSpan());
@@ -49,7 +49,7 @@ public sealed class NativeSessionCapacityTests
     public void PacketGrowthUsesTheRemainingByteBudgetAndRejectsAnUnchangedOwner()
     {
         NativeTerrainMaterialSet materials = NativeTerrainMaterialSet.CreateConventional();
-        var original = new NativeGtrtSessionLayout(16, 16, 16, 0, materials);
+        var original = NativeGtrtDefaults.Layout(16, 16, 16, 0, materials);
         var header = new NativeGtrtSessionHeader(original);
         NativeGtrtSessionLayout expanded = NativeGtrtSession.SelectExpandedPacketLayout(
             header, materials, original.TotalByteCount + 12);
@@ -69,11 +69,11 @@ public sealed class NativeSessionCapacityTests
     public void GrowthUsesTheRequiredCapacityWhenDoublingWouldOverflowTheByteOwner()
     {
         NativeTerrainMaterialSet materials = NativeTerrainMaterialSet.CreateConventional();
-        var original = new NativeGtrtSessionLayout(16, 16, 16, 0, materials,
+        var original = NativeGtrtDefaults.Layout(16, 16, 16, 0, materials,
             materializedChunkCapacity: 1, materializedSectionCapacity: 150_001,
             materializedRawSectionCapacity: 150_000);
         NativeGtrtSessionLayout expanded = NativeGtrtSession.SelectExpandedLayout(new NativeGtrtSessionHeader(original),
-            materials, new NativeMaterializedStorageRequirements(1, 150_001, 150_001), NativeGtrtSession.MaximumSessionByteCount);
+            materials, new NativeMaterializedStorageRequirements(1, 150_001, 150_001, 0, 0), NativeGtrtSession.MaximumSessionByteCount);
         Assert.Equal(150_001, expanded.MaterializedRawSectionCapacity);
         Assert.True(expanded.TotalByteCount > original.TotalByteCount);
         Assert.True(expanded.TotalByteCount <= NativeGtrtSession.MaximumSessionByteCount);
@@ -86,7 +86,7 @@ public sealed class NativeSessionCapacityTests
         session.Access(Import);
         int originalBytes = 0;
         session.Access(owner => originalBytes = new NativeGtrtSessionView(owner.AsSpan()).SessionHeader.TotalByteCount);
-        session.EnsureMaterializedCapacity(new NativeMaterializedStorageRequirements(3, 3, 2));
+        session.EnsureMaterializedCapacity(new NativeMaterializedStorageRequirements(3, 3, 2, 0, 0), NativeGtrtSession.MaximumSessionByteCount);
         session.Access(owner =>
         {
             var view = new NativeGtrtSessionView(owner.AsSpan());
@@ -127,9 +127,9 @@ public sealed class NativeSessionCapacityTests
         byte[] before = [];
         session.Access(owner => before = owner.AsSpan().ToArray());
         Assert.Throws<InvalidOperationException>(() => session.EnsureMaterializedCapacity(
-            new NativeMaterializedStorageRequirements(3, 3, 2), maximumByteCount: before.Length));
+            new NativeMaterializedStorageRequirements(3, 3, 2, 0, 0), maximumByteCount: before.Length));
         session.Access(owner => Assert.Equal(before, owner.AsSpan().ToArray()));
-        session.EnsureMaterializedCapacity(new NativeMaterializedStorageRequirements(3, 3, 2));
+        session.EnsureMaterializedCapacity(new NativeMaterializedStorageRequirements(3, 3, 2, 0, 0), NativeGtrtSession.MaximumSessionByteCount);
         session.Access(owner => Assert.Equal(0,
             new NativeGtrtSessionView(owner.AsSpan()).FindMaterializedChunkIndex(-16, 7, 24)));
     }
@@ -139,14 +139,14 @@ public sealed class NativeSessionCapacityTests
     {
         using NativeGtrtSession session = CreateSession();
         session.Access(owner => new NativeGtrtSessionView(owner.AsSpan()).State.TransactionOpen = 1);
-        Assert.Throws<InvalidOperationException>(() => session.ExpandPacketStorage());
+        Assert.Throws<InvalidOperationException>(() => session.ExpandPacketStorage(NativeGtrtSession.MaximumSessionByteCount));
         Assert.Throws<InvalidOperationException>(() => session.EnsureMaterializedCapacity(
-            new NativeMaterializedStorageRequirements(3, 3, 2)));
+            new NativeMaterializedStorageRequirements(3, 3, 2, 0, 0), NativeGtrtSession.MaximumSessionByteCount));
         session.Access(owner => new NativeGtrtSessionView(owner.AsSpan()).State.TransactionOpen = 0);
-        session.EnsureMaterializedCapacity(new NativeMaterializedStorageRequirements(3, 3, 2));
+        session.EnsureMaterializedCapacity(new NativeMaterializedStorageRequirements(3, 3, 2, 0, 0), NativeGtrtSession.MaximumSessionByteCount);
     }
 
-    private static NativeGtrtSession CreateSession() => NativeGtrtSession.Create(new NativeGtrtSessionLayout(
+    private static NativeGtrtSession CreateSession() => NativeGtrtSession.Create(NativeGtrtDefaults.Layout(
         16, 16, 16, 0, NativeTerrainMaterialSet.CreateConventional(),
         materializedChunkCapacity: 2, materializedSectionCapacity: 2, materializedRawSectionCapacity: 1,
         materializedPaletteCapacity: 2, materializedPackedWordCapacity: 128));

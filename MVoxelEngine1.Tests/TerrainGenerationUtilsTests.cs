@@ -89,7 +89,8 @@ namespace MVoxelEngine1.Tests
             float noise = TerrainGenerationUtils.SmoothValueNoise01(
                 worldX,
                 worldZ,
-                123456);
+                123456,
+                TerrainGenerationUtils.NoiseCellSize);
 
             var scalar = TerrainGenerationUtils.DeriveWorldStoneSoilSpans(
                 surface,
@@ -303,7 +304,8 @@ namespace MVoxelEngine1.Tests
                             float value = TerrainGenerationUtils.SmoothValueNoise01(
                                 baseX + x,
                                 baseZ + z,
-                                123456);
+                                123456,
+                TerrainGenerationUtils.NoiseCellSize);
                             checksum = unchecked(
                                 checksum + BitConverter.SingleToInt32Bits(value));
                         }

@@ -38,8 +38,8 @@ internal sealed partial class NativeGtrtSession : IDisposable
         }
     }
 
-    internal static NativeGtrtSession Create(GameSettings settings, NativeTerrainMaterialSet materials, int generationWorkerCount = 1, int meshWorkerCount = 1) => Create(NativeGtrtSessionLayout.Create(settings, materials, generationWorkerCount, meshWorkerCount));
-    internal static NativeGtrtSession Create(GameSettings settings, NativeGameSnapshot game, int generationWorkerCount = 1, int meshWorkerCount = 1, int materializedChunkCapacity = NativeGtrtSessionLayout.DefaultMaterializedChunkCapacity, int materializedSectionCapacity = NativeGtrtSessionLayout.DefaultMaterializedSectionCapacity, int materializedRawSectionCapacity = NativeGtrtSessionLayout.DefaultMaterializedSectionCapacity, int materializedPaletteCapacity = 0, int materializedPackedWordCapacity = 0)
+    internal static NativeGtrtSession Create(GameSettings settings, NativeTerrainMaterialSet materials, int generationWorkerCount, int meshWorkerCount) => Create(NativeGtrtSessionLayout.Create(settings, materials, generationWorkerCount, meshWorkerCount, gameSnapshotByteCount: 0, materializedChunkCapacity: 0, materializedSectionCapacity: 0, materializedRawSectionCapacity: -1, materializedPaletteCapacity: 0, materializedPackedWordCapacity: 0));
+    internal static NativeGtrtSession Create(GameSettings settings, NativeGameSnapshot game, int generationWorkerCount, int meshWorkerCount, int materializedChunkCapacity, int materializedSectionCapacity, int materializedRawSectionCapacity, int materializedPaletteCapacity, int materializedPackedWordCapacity)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(game);

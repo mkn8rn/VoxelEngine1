@@ -11,7 +11,7 @@ public sealed class NativeGeneratedTerrainTests
     public void SessionPreservesRuntimeMaterialFlagsAndTiles()
     {
         NativeTerrainMaterialSet expected = CreateRuntimeMaterials();
-        var layout = new NativeGtrtSessionLayout(
+        var layout = NativeGtrtDefaults.Layout(
             chunkSizeX: 4,
             chunkSizeY: 4,
             chunkSizeZ: 4,
@@ -218,7 +218,7 @@ public sealed class NativeGeneratedTerrainTests
 
     private static NativeGtrtSession CreateSession()
     {
-        var layout = new NativeGtrtSessionLayout(
+        var layout = NativeGtrtDefaults.Layout(
             chunkSizeX: 4,
             chunkSizeY: 4,
             chunkSizeZ: 4,

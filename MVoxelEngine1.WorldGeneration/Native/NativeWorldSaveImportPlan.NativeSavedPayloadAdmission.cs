@@ -157,7 +157,7 @@ internal sealed partial class NativeWorldSaveImportPlan
                     throw new InvalidDataException("A deferred saved chunk contains an invalid runtime block.");
             }
 
-            session.EnsureMaterializedCapacity(admissionRequired);
+            session.EnsureMaterializedCapacity(admissionRequired, NativeGtrtSession.MaximumSessionByteCount);
             importStarted = true;
             for (int candidate = 0; candidate < savedCandidateCount; candidate++)
             {

@@ -15,7 +15,7 @@ public sealed class NativeGtrtSessionTests
     [Fact]
     public void DenseLayoutMapsEveryResidentCoordinateExactlyOnce()
     {
-        var layout = new NativeGtrtSessionLayout(
+        var layout = NativeGtrtDefaults.Layout(
             chunkSizeX: 4,
             chunkSizeY: 8,
             chunkSizeZ: 4,
@@ -42,7 +42,7 @@ public sealed class NativeGtrtSessionTests
     [Fact]
     public void NativeSessionOwnsInitializedGridJobsProfilesAndSeed()
     {
-        var layout = new NativeGtrtSessionLayout(
+        var layout = NativeGtrtDefaults.Layout(
             chunkSizeX: 4,
             chunkSizeY: 8,
             chunkSizeZ: 4,
@@ -74,7 +74,7 @@ public sealed class NativeGtrtSessionTests
     [Fact]
     public void GenerationWorkersOwnDisjointScratchPartitions()
     {
-        var layout = new NativeGtrtSessionLayout(
+        var layout = NativeGtrtDefaults.Layout(
             chunkSizeX: 4,
             chunkSizeY: 8,
             chunkSizeZ: 4,
@@ -136,7 +136,7 @@ public sealed class NativeGtrtSessionTests
     [Fact]
     public void MeshWorkersOwnDisjointScratchAndExactPacketRanges()
     {
-        var layout = new NativeGtrtSessionLayout(
+        var layout = NativeGtrtDefaults.Layout(
             chunkSizeX: 4,
             chunkSizeY: 8,
             chunkSizeZ: 4,
@@ -198,7 +198,7 @@ public sealed class NativeGtrtSessionTests
     [Fact]
     public void PacketStorageRecyclesOnlyAfterExclusiveRetirement()
     {
-        var layout = new NativeGtrtSessionLayout(
+        var layout = NativeGtrtDefaults.Layout(
             chunkSizeX: 4,
             chunkSizeY: 8,
             chunkSizeZ: 4,
@@ -217,7 +217,7 @@ public sealed class NativeGtrtSessionTests
     [Fact]
     public void ReadyPacketCanRetireBeforeUpload()
     {
-        var layout = new NativeGtrtSessionLayout(
+        var layout = NativeGtrtDefaults.Layout(
             chunkSizeX: 4,
             chunkSizeY: 8,
             chunkSizeZ: 4,
@@ -257,7 +257,7 @@ public sealed class NativeGtrtSessionTests
     [Fact]
     public void CancellationAbandonsUnpublishedPacketAndReclaimsStorage()
     {
-        var layout = new NativeGtrtSessionLayout(
+        var layout = NativeGtrtDefaults.Layout(
             chunkSizeX: 4,
             chunkSizeY: 8,
             chunkSizeZ: 4,
@@ -303,7 +303,7 @@ public sealed class NativeGtrtSessionTests
     [Fact]
     public void ExhaustedPacketReservationRetiresBeforeCleanup()
     {
-        var layout = new NativeGtrtSessionLayout(
+        var layout = NativeGtrtDefaults.Layout(
             chunkSizeX: 4,
             chunkSizeY: 8,
             chunkSizeZ: 4,
@@ -340,7 +340,7 @@ public sealed class NativeGtrtSessionTests
     [Fact]
     public void PacketLifecycleKernelAllocatesNoManagedBytesAfterWarmup()
     {
-        var layout = new NativeGtrtSessionLayout(
+        var layout = NativeGtrtDefaults.Layout(
             chunkSizeX: 4,
             chunkSizeY: 8,
             chunkSizeZ: 4,
@@ -374,7 +374,7 @@ public sealed class NativeGtrtSessionTests
     [Fact]
     public void DisposalRetiresReadyPacketsAfterActiveReaderReleases()
     {
-        var layout = new NativeGtrtSessionLayout(
+        var layout = NativeGtrtDefaults.Layout(
             chunkSizeX: 4,
             chunkSizeY: 8,
             chunkSizeZ: 4,
@@ -429,7 +429,7 @@ public sealed class NativeGtrtSessionTests
     [Fact]
     public void DisposalRejectsWriterUntilClaimedWorkIsAbandoned()
     {
-        var layout = new NativeGtrtSessionLayout(
+        var layout = NativeGtrtDefaults.Layout(
             chunkSizeX: 4,
             chunkSizeY: 8,
             chunkSizeZ: 4,
@@ -477,7 +477,7 @@ public sealed class NativeGtrtSessionTests
     [Fact]
     public void DisposalRejectsClaimedGenerationUntilWorkerRetires()
     {
-        var layout = new NativeGtrtSessionLayout(
+        var layout = NativeGtrtDefaults.Layout(
             chunkSizeX: 4,
             chunkSizeY: 8,
             chunkSizeZ: 4,
@@ -516,7 +516,7 @@ public sealed class NativeGtrtSessionTests
     [Fact]
     public void SeedPublicationInitializesNativeNoiseWithoutManagedAllocation()
     {
-        var layout = new NativeGtrtSessionLayout(
+        var layout = NativeGtrtDefaults.Layout(
             chunkSizeX: 4,
             chunkSizeY: 8,
             chunkSizeZ: 4,
@@ -552,7 +552,7 @@ public sealed class NativeGtrtSessionTests
     [Fact]
     public async Task ConcurrentWorkersClaimEveryNativeJobExactlyOnceAsync()
     {
-        var layout = new NativeGtrtSessionLayout(
+        var layout = NativeGtrtDefaults.Layout(
             chunkSizeX: 4,
             chunkSizeY: 8,
             chunkSizeZ: 4,
@@ -580,7 +580,7 @@ public sealed class NativeGtrtSessionTests
     [Fact]
     public void CancellationStopsNativeClaims()
     {
-        var layout = new NativeGtrtSessionLayout(
+        var layout = NativeGtrtDefaults.Layout(
             chunkSizeX: 4,
             chunkSizeY: 8,
             chunkSizeZ: 4,
@@ -603,7 +603,7 @@ public sealed class NativeGtrtSessionTests
     [Fact]
     public void CancellationAbandonsClaimedGenerationWork()
     {
-        var layout = new NativeGtrtSessionLayout(
+        var layout = NativeGtrtDefaults.Layout(
             chunkSizeX: 4,
             chunkSizeY: 8,
             chunkSizeZ: 4,
@@ -632,7 +632,7 @@ public sealed class NativeGtrtSessionTests
     [Fact]
     public void StaleGenerationCompletionPublishesNativeFailure()
     {
-        var layout = new NativeGtrtSessionLayout(
+        var layout = NativeGtrtDefaults.Layout(
             chunkSizeX: 4,
             chunkSizeY: 8,
             chunkSizeZ: 4,
@@ -659,7 +659,7 @@ public sealed class NativeGtrtSessionTests
     [Fact]
     public void NativeSchedulerKernelAllocatesNoManagedBytesAfterWarmup()
     {
-        var layout = new NativeGtrtSessionLayout(
+        var layout = NativeGtrtDefaults.Layout(
             chunkSizeX: 4,
             chunkSizeY: 8,
             chunkSizeZ: 4,

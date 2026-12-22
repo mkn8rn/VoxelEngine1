@@ -26,7 +26,7 @@ namespace MVoxelEngine1.WorldGeneration.Terrain
 
         // ---------------- Soil smoothing constants ----------------
         // Larger => smoother, bigger coherent patches (8..24 is typical)
-        private const int NoiseCellSize = 12;
+        internal const int NoiseCellSize = 12;
         // Reduces the soil “reserve” on slopes; lower => smoother (0.2..1.00)
         private const float ReserveSlopeFactor = 0.40f;
         // Smooth noise impact on the soil reserve; lower => smoother (0.00..1.00)
@@ -43,7 +43,7 @@ namespace MVoxelEngine1.WorldGeneration.Terrain
         // stone depth allocation (respecting soil reserve & min/max depth constraints) and the soil span
         // determination above stone, but does NOT apply any chunk-local clipping or uniform invalidation.
         // -------------------------------------------------------------------------
-        internal static (int stoneStart, int stoneEnd, int soilStart, int soilEnd, int waterStart, int waterEnd) DeriveWorldStoneSoilSpans(int surfaceY, Biome biome, int worldX, int worldZ, long seed, float slope01 = 0f)
+        internal static (int stoneStart, int stoneEnd, int soilStart, int soilEnd, int waterStart, int waterEnd) DeriveWorldStoneSoilSpans(int surfaceY, Biome biome, int worldX, int worldZ, long seed, float slope01)
         {
             return DeriveWorldStoneSoilSpansFromNoise(surfaceY, biome, slope01, SmoothValueNoise01(worldX, worldZ, seed, NoiseCellSize));
         }
@@ -216,7 +216,7 @@ namespace MVoxelEngine1.WorldGeneration.Terrain
             return (int)Math.Min(length, availableBeforeWrap);
         }
 
-        internal static float SmoothValueNoise01(int x, int z, long seed, int cell = NoiseCellSize)
+        internal static float SmoothValueNoise01(int x, int z, long seed, int cell)
         {
             int gridX = FloorDiv(x, cell);
             int gridZ = FloorDiv(z, cell);

@@ -226,7 +226,7 @@ public sealed class NativeWorldSaveImportTests
         using NativeGameSnapshot game = CreateGameSnapshot();
         using NativeGtrtSession session = CreateSession(settings, game, plan);
         plan.Import(session);
-        session.EnsureMaterializedCapacity(new NativeMaterializedStorageRequirements(2, 2, 2));
+        session.EnsureMaterializedCapacity(new NativeMaterializedStorageRequirements(2, 2, 2, 0, 0), NativeGtrtSession.MaximumSessionByteCount);
         session.PublishSeed(123456);
         session.Access(owner =>
         {
@@ -557,7 +557,7 @@ public sealed class NativeWorldSaveImportTests
         GameSettings settings,
         NativeGameSnapshot game,
         NativeWorldSaveImportPlan plan) =>
-        NativeGtrtSession.Create(
+        NativeGtrtDefaults.Session(
             settings,
             game,
             generationWorkerCount: 1,

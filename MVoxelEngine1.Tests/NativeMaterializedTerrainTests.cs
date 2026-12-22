@@ -34,7 +34,7 @@ public sealed class NativeMaterializedTerrainTests
             int chunkIndex = view.GetChunkIndex(0, 0, 0);
             Assert.True(NativeMaterializedTerrain.TryGetEditStorageRequirements(
                 ref view, chunkIndex, 2, 5, 3, out NativeMaterializedStorageRequirements requirements));
-            Assert.Equal(new NativeMaterializedStorageRequirements(1, 8, 1), requirements);
+            Assert.Equal(new NativeMaterializedStorageRequirements(1, 8, 1, 0, 0), requirements);
             Assert.True(NativeMaterializedTerrain.TrySetBlock(ref view, chunkIndex, 2, 5, 3, CustomTransparentBlockId));
             Assert.True(NativeMaterializedTerrain.TryMaterializeCompleteChunk(ref view, chunkIndex));
             Assert.Equal(8, view.State.MaterializedSectionCount);
@@ -393,7 +393,7 @@ public sealed class NativeMaterializedTerrainTests
     {
         byte[] snapshotBytes = game.CopyBytes();
         var gameView = new NativeGameSnapshotView(snapshotBytes);
-        var layout = new NativeGtrtSessionLayout(
+        var layout = NativeGtrtDefaults.Layout(
             chunkSize,
             chunkSize,
             chunkSize,

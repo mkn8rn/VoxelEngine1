@@ -296,7 +296,7 @@ public sealed class NativeGtrtPipeline : IDisposable
                     RestorePreviousRun();
                     if (!runRolledBack)
                         throw new InvalidOperationException("Native packet growth requires a completed rollback.",failure);
-                    session.ExpandPacketStorage();
+                    session.ExpandPacketStorage(NativeGtrtSession.MaximumSessionByteCount);
                     Volatile.Write(ref completedRunCount, RunInProgress);
                 }
                 catch (Exception growthFailure)
@@ -942,7 +942,7 @@ public sealed class NativeGtrtPipeline : IDisposable
             return false;
         }
 
-        session.EnsureMaterializedCapacity(pendingStorageRequirements);
+        session.EnsureMaterializedCapacity(pendingStorageRequirements, NativeGtrtSession.MaximumSessionByteCount);
         session.Access(editBlockAction);
         if (!pendingEditActionSucceeded)
         {

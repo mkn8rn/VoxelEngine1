@@ -34,10 +34,10 @@ internal sealed partial class NativeWorldSaveImportPlan
         int rawSectionCount,
         int paletteCount,
         int packedWordCount,
-        SavedChunkDescriptor[]? savedChunks = null)
+        SavedChunkDescriptor[] savedChunks)
     {
         this.files = files;
-        this.savedChunks = savedChunks ?? [];
+        this.savedChunks = savedChunks;
         this.sectionCountX = sectionCountX;
         this.sectionCountY = sectionCountY;
         this.sectionCountZ = sectionCountZ;
@@ -924,7 +924,8 @@ internal sealed partial class NativeWorldSaveImportPlan
                 0,
                 0,
                 0,
-                0);
+                0,
+                []);
         }
 
         string[] paths = Directory.GetFiles(

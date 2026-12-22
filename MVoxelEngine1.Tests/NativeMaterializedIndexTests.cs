@@ -89,7 +89,7 @@ public sealed class NativeMaterializedIndexTests
     private static (int x, int y, int z) Coordinates(int index) =>
         (index % 2 == 0 ? int.MinValue + index : int.MaxValue - index, index - Count / 2, -index * 37);
 
-    private static NativeGtrtSession CreateSession() => NativeGtrtSession.Create(new NativeGtrtSessionLayout(
+    private static NativeGtrtSession CreateSession() => NativeGtrtSession.Create(NativeGtrtDefaults.Layout(
         4, 8, 4, 1, NativeTerrainMaterialSet.CreateConventional(),
         materializedChunkCapacity: Count, materializedSectionCapacity: 1, materializedRawSectionCapacity: 0));
 }

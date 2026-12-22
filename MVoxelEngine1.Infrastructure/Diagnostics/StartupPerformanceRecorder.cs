@@ -181,7 +181,7 @@ namespace MVoxelEngine1.Infrastructure.Diagnostics
             };
         }
 
-        public static HeadlessGtrtPerformanceSnapshot CreateHeadlessGtrtSnapshot(SimulatedGpuUploadBoundarySnapshot simulatedUploadBoundary, double pipelineProcessorTimeMilliseconds = 0)
+        public static HeadlessGtrtPerformanceSnapshot CreateHeadlessGtrtSnapshot(SimulatedGpuUploadBoundarySnapshot simulatedUploadBoundary, double pipelineProcessorTimeMilliseconds)
         {
             ArgumentNullException.ThrowIfNull(simulatedUploadBoundary);
             if (!IsHeadlessGtrtComplete)
@@ -240,7 +240,7 @@ namespace MVoxelEngine1.Infrastructure.Diagnostics
             WriteJson(outputPath, CreateSnapshot());
         }
 
-        public static void WriteHeadlessGtrtSnapshot(string outputPath, SimulatedGpuUploadBoundarySnapshot simulatedUploadBoundary, double pipelineProcessorTimeMilliseconds = 0)
+        public static void WriteHeadlessGtrtSnapshot(string outputPath, SimulatedGpuUploadBoundarySnapshot simulatedUploadBoundary, double pipelineProcessorTimeMilliseconds)
         {
             WriteJson(outputPath, CreateHeadlessGtrtSnapshot(simulatedUploadBoundary, pipelineProcessorTimeMilliseconds));
         }
