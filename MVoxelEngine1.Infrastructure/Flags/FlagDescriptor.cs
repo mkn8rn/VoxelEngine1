@@ -9,13 +9,13 @@ namespace MVoxelEngine1.Infrastructure.Flags
     {
         public string Name { get; }
 
-        private readonly Action<ProgramFlags, string> _apply;
-        public FlagDescriptor(string name, Action<ProgramFlags, string> apply)
+        private readonly Func<ProgramFlags, string, bool> _apply;
+        public FlagDescriptor(string name, Func<ProgramFlags, string, bool> apply)
         {
             Name = name;
             _apply = apply;
         }
 
-        public void Apply(ProgramFlags flags, string value) => _apply(flags, value);
+        public bool Apply(ProgramFlags flags, string value) => _apply(flags, value);
     }
 }

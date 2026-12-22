@@ -36,6 +36,8 @@ namespace MVoxelEngine1.Infrastructure.Flags
                 var parts = trimmed.Split('=', 2);
                 if (parts.Length == 2)
                     envVars[parts[0].Trim()] = parts[1].Trim();
+                else
+                    Console.WriteLine($"Line ignored in {EnvFileName}, it has no '=': {trimmed}");
             }
             return envVars;
         }
@@ -47,7 +49,7 @@ namespace MVoxelEngine1.Infrastructure.Flags
 
             foreach (var kvp in env)
             {
-                FlagDescriptors.Apply(flags, kvp.Key, kvp.Value);
+                FlagDescriptors.Apply(flags, kvp.Key, kvp.Value, Console.Out);
             }
 
             environmentFlags = flags;
