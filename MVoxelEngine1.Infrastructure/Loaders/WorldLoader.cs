@@ -19,8 +19,19 @@ namespace MVoxelEngine1.Infrastructure.Loaders
 
         private readonly Dictionary<Guid, string> worldSaves = new();
         private readonly List<WorldSaveData> detectedSaves = new();
+        private readonly Action<string, string> publishWorldFile;
 
         public IReadOnlyDictionary<Guid, string> WorldSaves => worldSaves;
+
+        public WorldLoader()
+            : this(static (temporaryPath, finalPath) => File.Move(temporaryPath, finalPath, overwrite: true))
+        {
+        }
+
+        internal WorldLoader(Action<string, string> publishWorldFile)
+        {
+            this.publishWorldFile = publishWorldFile;
+        }
 
         public void ChooseWorld(string? requestedWorldName = null, int? requestedSeed = null)
         {
@@ -239,8 +250,7 @@ namespace MVoxelEngine1.Infrastructure.Loaders
             Directory.CreateDirectory(worldRoot);
             currentWorldSaveDirectory = worldRoot;
 
-            string worldDataPath = Path.Combine(worldRoot, currentWorldDataFile);
-            File.WriteAllLines(worldDataPath, new[]
+            WriteWorldDataFile(worldRoot, new[]
             {
                 ID.ToString(),
                 RegionID.ToString(),
@@ -249,6 +259,30 @@ namespace MVoxelEngine1.Infrastructure.Loaders
             });
 
             CreateRegionDirectories(worldRoot);
+        }
+
+        // A partial world.txt stops every later start, so the file is moved into place only when whole.
+        private void WriteWorldDataFile(string worldRoot, string[] lines)
+        {
+            string temporaryPath = Path.Combine(worldRoot, $".{currentWorldDataFile}.{Path.GetRandomFileName()}.tmp");
+            try
+            {
+                using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                using (var writer = new StreamWriter(stream))
+                {
+                    foreach (string line in lines)
+                        writer.WriteLine(line);
+                    writer.Flush();
+                    stream.Flush(flushToDisk: true);
+                }
+
+                publishWorldFile(temporaryPath, Path.Combine(worldRoot, currentWorldDataFile));
+            }
+            finally
+            {
+                if (File.Exists(temporaryPath))
+                    File.Delete(temporaryPath);
+            }
         }
 
         private void CreateRegionDirectories(string worldRoot)

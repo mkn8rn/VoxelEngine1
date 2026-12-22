@@ -99,6 +99,32 @@ namespace MVoxelEngine1.Tests
         }
 
         [Fact]
+        public void AWorldFileThatFailsBeforeItsMoveLeavesEveryOtherWorldUsable()
+        {
+            using TestWorkspace workspace = TestPaths.CreateWorkspace();
+            string defaultGame = LoadDefaultGame(workspace.GameDataRoot);
+            string worldsDirectory = Path.Combine(defaultGame, "Saves", "Worlds");
+            var older = new WorldLoader();
+            older.CreateWorldSave("Older", 1);
+
+            var failing = new WorldLoader((temporaryPath, finalPath) =>
+            {
+                Assert.Equal(4, File.ReadAllLines(temporaryPath).Length);
+                throw new IOException("Requested world file publication failure.");
+            });
+            Assert.Throws<IOException>(() => failing.CreateWorldSave("Broken", 2));
+
+            Assert.Empty(Directory.GetFiles(Path.Combine(worldsDirectory, failing.ID.ToString())));
+            var reopened = new WorldLoader();
+            reopened.ChooseWorld("Older", 1);
+            Assert.Equal(older.ID, reopened.ID);
+            var created = new WorldLoader();
+            created.ChooseWorld("Broken", 2);
+            Assert.NotEqual(failing.ID, created.ID);
+            Assert.True(File.Exists(Path.Combine(worldsDirectory, created.ID.ToString(), "world.txt")));
+        }
+
+        [Fact]
         public void ARequestedNameAndSeedReuseTheSavedWorld()
         {
             using TestWorkspace workspace = TestPaths.CreateWorkspace();
