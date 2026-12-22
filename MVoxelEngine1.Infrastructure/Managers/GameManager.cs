@@ -43,7 +43,7 @@ namespace MVoxelEngine1.Infrastructure.Managers
             if (string.IsNullOrWhiteSpace(gameDataDirectory))
                 throw new ArgumentException("Game data directory is null or empty.", nameof(gameDataDirectory));
 
-            string assemblyDirectory = Path.GetDirectoryName(typeof(GameManager).Assembly.Location)!;
+            string assemblyDirectory = Path.GetDirectoryName(typeof(GameManager).Assembly.Location) ?? throw new InvalidOperationException("The engine's assembly has no folder on disk.");
             string resolvedDirectory = Path.IsPathRooted(gameDataDirectory)
                 ? gameDataDirectory
                 : Path.Combine(assemblyDirectory, gameDataDirectory);

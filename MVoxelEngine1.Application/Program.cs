@@ -51,25 +51,28 @@ namespace MVoxelEngine1.Application
                 HeadlessAllocationValidationRunner.Run(FlagManager.flags.allocationValidationOutput);
                 return true;
             }
-            if (!string.IsNullOrWhiteSpace(FlagManager.flags.faceManifestOutput))
+            string? faceManifestOutput = FlagManager.flags.faceManifestOutput;
+            if (!string.IsNullOrWhiteSpace(faceManifestOutput))
             {
-                RunFaceManifest();
+                RunFaceManifest(faceManifestOutput);
                 return true;
             }
-            if (!string.IsNullOrWhiteSpace(FlagManager.flags.simulatedGpuUploadOutput))
+            string? simulatedGpuUploadOutput = FlagManager.flags.simulatedGpuUploadOutput;
+            if (!string.IsNullOrWhiteSpace(simulatedGpuUploadOutput))
             {
-                RunSimulatedUpload();
+                RunSimulatedUpload(simulatedGpuUploadOutput);
                 return true;
             }
-            if (!string.IsNullOrWhiteSpace(FlagManager.flags.benchmarkOutput))
+            string? benchmarkOutput = FlagManager.flags.benchmarkOutput;
+            if (!string.IsNullOrWhiteSpace(benchmarkOutput))
             {
-                RunHeadlessBenchmark();
+                RunHeadlessBenchmark(benchmarkOutput);
                 return true;
             }
             return false;
         }
 
-        private static void RunFaceManifest()
+        private static void RunFaceManifest(string outputPath)
         {
             ValidateFaceManifestFlags();
             string? inputScript = FlagManager.flags.simulatedInput;
@@ -78,13 +81,13 @@ namespace MVoxelEngine1.Application
                     ? Array.Empty<TimedPlayerInputStep>()
                     : TimedPlayerInputScript.Parse(inputScript);
             FaceManifestRunner.Run(
-                FlagManager.flags.faceManifestOutput!,
+                outputPath,
                 inputScript,
                 steps,
                 GetSimulatedFrameRate());
         }
 
-        private static void RunSimulatedUpload()
+        private static void RunSimulatedUpload(string outputPath)
         {
             ValidateSimulatedGpuUploadFlags();
             string inputScript = string.IsNullOrWhiteSpace(FlagManager.flags.simulatedInput)
@@ -99,7 +102,7 @@ namespace MVoxelEngine1.Application
             if (writerFailAfterRecords is <= 0)
                 throw new InvalidOperationException("The simulated GPU writer failure record count must be positive.");
             SimulatedGpuUploadRunner.Run(
-                FlagManager.flags.simulatedGpuUploadOutput!,
+                outputPath,
                 inputScript,
                 steps,
                 frameRate,
@@ -107,14 +110,14 @@ namespace MVoxelEngine1.Application
                 writerFailAfterRecords);
         }
 
-        private static void RunHeadlessBenchmark()
+        private static void RunHeadlessBenchmark(string outputPath)
         {
             ValidateBenchmarkFlags(headless: true);
             StartupPerformanceRecorder.Begin(
                 FlagManager.flags.game ?? throw new InvalidOperationException("The benchmark game is not set."),
                 FlagManager.flags.seed ?? throw new InvalidOperationException("The benchmark seed is not set."),
                 openGlCallsAllowed: false);
-            HeadlessGtrtBenchmarkRunner.Run(FlagManager.flags.benchmarkOutput!);
+            HeadlessGtrtBenchmarkRunner.Run(outputPath);
         }
 
         private static int GetSimulatedFrameRate()

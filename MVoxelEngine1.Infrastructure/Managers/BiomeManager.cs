@@ -42,7 +42,7 @@ namespace MVoxelEngine1.Infrastructure.Managers
             _microbiomes.Clear();
             _biomeIds.Clear();
 
-            string assemblyDir = Path.GetDirectoryName(typeof(BiomeManager).Assembly.Location)!;
+            string assemblyDir = Path.GetDirectoryName(typeof(BiomeManager).Assembly.Location) ?? throw new InvalidOperationException("The engine's assembly has no folder on disk.");
             string configured = GameManager.settings.dataBiomeTypesDirectory;
             if (string.IsNullOrWhiteSpace(configured))
                 throw new InvalidOperationException("dataBiomeTypesDirectory setting is null or empty.");

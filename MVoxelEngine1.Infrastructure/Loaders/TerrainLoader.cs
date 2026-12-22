@@ -235,7 +235,7 @@ namespace MVoxelEngine1.Infrastructure.Loaders
             jsonOptions.Converters.Add(new JsonStringEnumConverter());
 
             // Tracking collections for reporting
-            var explicitIdList = new List<(BlockTypeJSON json, string file)>();
+            var explicitIdList = new List<(BlockTypeJSON json, string file, ushort id)>();
             var autoIdList = new List<(BlockTypeJSON json, string file)>();
             var skippedFiles = new List<(string file, string reason)>();
             var explicitAssigned = new List<(string name, ushort id)>();
@@ -259,7 +259,7 @@ namespace MVoxelEngine1.Infrastructure.Loaders
                         continue;
                     }
                     if (parsed.ID.HasValue)
-                        explicitIdList.Add((parsed, txtFile));
+                        explicitIdList.Add((parsed, txtFile, parsed.ID.Value));
                     else
                         autoIdList.Add((parsed, txtFile));
                 }
@@ -285,7 +285,7 @@ namespace MVoxelEngine1.Infrastructure.Loaders
         public static IDictionary<ushort, string> allBlockTypesByIds { get; } = new Dictionary<ushort, string>();
         public static IList<BlockType> allBlockTypeObjects { get; } = new List<BlockType>();
 
-        private static void AssignAutomaticBlockIds(global::System.Collections.Generic.List<(global::MVoxelEngine1.Infrastructure.Models.Terrain.BlockTypeJSON json, string file)> explicitIdList, global::System.Collections.Generic.List<(global::MVoxelEngine1.Infrastructure.Models.Terrain.BlockTypeJSON json, string file)> autoIdList, global::System.Collections.Generic.List<(string file, string reason)> skippedFiles, global::System.Collections.Generic.List<(string name, ushort id)> explicitAssigned, global::System.Collections.Generic.List<(string name, ushort id)> autoAssigned, global::System.Collections.Generic.HashSet<ushort> takenIds)
+        private static void AssignAutomaticBlockIds(global::System.Collections.Generic.List<(global::MVoxelEngine1.Infrastructure.Models.Terrain.BlockTypeJSON json, string file, ushort id)> explicitIdList, global::System.Collections.Generic.List<(global::MVoxelEngine1.Infrastructure.Models.Terrain.BlockTypeJSON json, string file)> autoIdList, global::System.Collections.Generic.List<(string file, string reason)> skippedFiles, global::System.Collections.Generic.List<(string name, ushort id)> explicitAssigned, global::System.Collections.Generic.List<(string name, ushort id)> autoAssigned, global::System.Collections.Generic.HashSet<ushort> takenIds)
         {
             // Auto IDs
             ushort nextId = FIRST_CUSTOM_BLOCK_ID;
@@ -341,18 +341,17 @@ namespace MVoxelEngine1.Infrastructure.Loaders
                 Console.WriteLine("  Skipped " + f + ": " + r);
         }
 
-        private static void ReportCustomBlockAssignments(global::System.Collections.Generic.List<(global::MVoxelEngine1.Infrastructure.Models.Terrain.BlockTypeJSON json, string file)> explicitIdList, global::System.Collections.Generic.List<(global::MVoxelEngine1.Infrastructure.Models.Terrain.BlockTypeJSON json, string file)> autoIdList, global::System.Collections.Generic.List<(string file, string reason)> skippedFiles, global::System.Collections.Generic.List<(string name, ushort id)> explicitAssigned, global::System.Collections.Generic.List<(string name, ushort id)> autoAssigned)
+        private static void ReportCustomBlockAssignments(global::System.Collections.Generic.List<(global::MVoxelEngine1.Infrastructure.Models.Terrain.BlockTypeJSON json, string file, ushort id)> explicitIdList, global::System.Collections.Generic.List<(global::MVoxelEngine1.Infrastructure.Models.Terrain.BlockTypeJSON json, string file)> autoIdList, global::System.Collections.Generic.List<(string file, string reason)> skippedFiles, global::System.Collections.Generic.List<(string name, ushort id)> explicitAssigned, global::System.Collections.Generic.List<(string name, ushort id)> autoAssigned)
         {
             // Track taken IDs (include base + reserved)
             var takenIds = new HashSet<ushort>(allBlockTypeObjects.Select(b => b.ID));
             for (ushort r = 0; r < FIRST_CUSTOM_BLOCK_ID; r++)
                 takenIds.Add(r);
             // Explicit IDs first
-            foreach (var(json, file)in explicitIdList)
+            foreach (var(json, file, requestedId)in explicitIdList)
             {
                 try
                 {
-                    ushort requestedId = json.ID!.Value;
                     if (requestedId < FIRST_CUSTOM_BLOCK_ID)
                         throw new InvalidOperationException($"Requested reserved ID {requestedId}");
                     if (takenIds.Contains(requestedId))

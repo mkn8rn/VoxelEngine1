@@ -631,7 +631,7 @@ public sealed class NativeGtrtPipeline : IDisposable
     private void InspectPacketsCore(scoped NativeLeaseView<byte> owner)
     {
         var view = new NativeGtrtSessionView(owner.AsSpan());
-        NativeChunkRenderPacketAction inspector = pendingPacketInspector!;
+        NativeChunkRenderPacketAction inspector = pendingPacketInspector ?? throw new InvalidOperationException("The native packet inspector is not set.");
         for (int index = 0; index < view.Chunks.Length; index++)
         {
             if (!view.TryInspectRetiredPacket(index, out NativePacketReadView packet))

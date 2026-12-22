@@ -10,7 +10,7 @@ namespace MVoxelEngine1.Infrastructure.Flags
 {
     public static class EnvironmentFlags
     {
-        private static readonly string EnvFolder = Path.GetDirectoryName(typeof(EnvironmentFlags).Assembly.Location)!;
+        private static readonly string EnvFolder = Path.GetDirectoryName(typeof(EnvironmentFlags).Assembly.Location) ?? throw new InvalidOperationException("The engine's assembly has no folder on disk.");
         private static readonly string EnvFileName = IsDevelopment() ? ".env.development" : ".env";
         private static readonly string EnvFilePath = Path.Combine(EnvFolder, EnvFileName);
 

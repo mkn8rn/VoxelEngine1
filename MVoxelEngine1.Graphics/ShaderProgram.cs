@@ -102,8 +102,8 @@ namespace MVoxelEngine1.Graphics
 
             try
             {
-                var assemblyDir = Path.GetDirectoryName(System.Reflection.Assembly.GetExecutingAssembly().Location);
-                var shaderPath = Path.Combine(assemblyDir!, "Shaders", filePath);
+                var assemblyDir = Path.GetDirectoryName(System.Reflection.Assembly.GetExecutingAssembly().Location) ?? throw new InvalidOperationException("The engine's assembly has no folder on disk.");
+                var shaderPath = Path.Combine(assemblyDir, "Shaders", filePath);
                 using (StreamReader reader = new StreamReader(shaderPath))
                 {
                     shaderSource = reader.ReadToEnd();

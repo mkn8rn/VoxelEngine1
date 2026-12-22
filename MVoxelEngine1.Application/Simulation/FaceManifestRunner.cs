@@ -36,7 +36,7 @@ namespace MVoxelEngine1.Application.Simulation
             ChunkRender.terrainTextureAtlas = textureAtlas;
 
             FaceGenerationMode requestedMode =
-                FlagManager.flags.faceGenerationMode!.Value;
+                FlagManager.flags.faceGenerationMode ?? throw new InvalidOperationException("The face generation mode is not set.");
             if (requestedMode == FaceGenerationMode.Reference)
                 FlagManager.flags.faceGenerationMode = FaceGenerationMode.Optimized;
 
@@ -72,7 +72,10 @@ namespace MVoxelEngine1.Application.Simulation
             FaceGenerationMode requestedMode)
         {
             return WorldFaceManifestBuilder.Capture(
-                world, FlagManager.flags.game!, FlagManager.flags.seed!.Value, requestedMode);
+                world,
+                FlagManager.flags.game ?? throw new InvalidOperationException("The face manifest game is not set."),
+                FlagManager.flags.seed ?? throw new InvalidOperationException("The face manifest seed is not set."),
+                requestedMode);
         }
 
         private static void WriteAtomic(

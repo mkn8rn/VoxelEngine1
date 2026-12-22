@@ -26,13 +26,14 @@ namespace MVoxelEngine1.Application
     internal sealed class Window : GameWindow
     {
         // render pipeline
-        NativeWorld world = null!;
-        BlockTextureAtlas blockTextureAtlas = null!;
-        ShaderProgram shaderProgram = null!;
-        // data loaders
-        TerrainLoader blockDataLoader = null!;
+        NativeWorld? world;
+        BlockTextureAtlas? blockTextureAtlas;
+        ShaderProgram? shaderProgram;
         // player
-        Player player = null!;
+        Player? player;
+        private NativeWorld World => world ?? throw new InvalidOperationException("The world is created when the window loads.");
+        private ShaderProgram ShaderProgram => shaderProgram ?? throw new InvalidOperationException("The shader program is created when the window loads.");
+        private Player Player => player ?? throw new InvalidOperationException("The player is created when the window loads.");
         // settings
         int windowWidth;
         int windowHeight;
@@ -69,7 +70,7 @@ namespace MVoxelEngine1.Application
         protected override void OnLoad()
         {
             base.OnLoad();
-            blockDataLoader = GameDataStartup.Load();
+            GameDataStartup.Load();
             // Initialize the Texture Atlases
             Console.WriteLine(EngineMessages.InitializingTextureAtlases);
             blockTextureAtlas = new BlockTextureAtlas();
@@ -126,15 +127,15 @@ namespace MVoxelEngine1.Application
             GL.Clear(ClearBufferMask.ColorBufferBit | ClearBufferMask.DepthBufferBit);
             // transformation matrices
             Matrix4 model = Matrix4.Identity;
-            Matrix4 view = player.camera.GetViewMatrix();
+            Matrix4 view = Player.camera.GetViewMatrix();
             Matrix4 projection = Camera.GetProjectionMatrix((float)windowWidth / windowHeight);
-            int modelLocation = GL.GetUniformLocation(shaderProgram.ID, "model");
-            int viewLocation = GL.GetUniformLocation(shaderProgram.ID, "view");
-            int projectionLocation = GL.GetUniformLocation(shaderProgram.ID, "projection");
+            int modelLocation = GL.GetUniformLocation(ShaderProgram.ID, "model");
+            int viewLocation = GL.GetUniformLocation(ShaderProgram.ID, "view");
+            int projectionLocation = GL.GetUniformLocation(ShaderProgram.ID, "projection");
             GL.UniformMatrix4(modelLocation, true, ref model);
             GL.UniformMatrix4(viewLocation, true, ref view);
             GL.UniformMatrix4(projectionLocation, true, ref projection);
-            world.Render(shaderProgram);
+            World.Render(ShaderProgram);
             bool gpuStreamingStarted = StartupPerformanceRecorder.HasGpuStreamingStarted;
             Context.SwapBuffers();
             StartupPerformanceRecorder.RecordCameraAppearance();
@@ -156,7 +157,7 @@ namespace MVoxelEngine1.Application
             MouseState mouse = MouseState;
             KeyboardState input = KeyboardState;
             base.OnUpdateFrame(args);
-            player.Update(input, mouse, args);
+            Player.Update(input, mouse, args);
         }
 
         private void LoadEnvironmentDefaultSettings()

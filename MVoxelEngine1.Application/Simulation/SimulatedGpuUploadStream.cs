@@ -106,8 +106,10 @@ namespace MVoxelEngine1.Application.Simulation
         {
             if (FlagManager.flags.faceGenerationMode == FaceGenerationMode.Reference && validatedRevision != world.Revision)
             {
-                WorldFaceManifest reference = WorldFaceManifestBuilder.Capture(world, FlagManager.flags.game!, FlagManager.flags.seed!.Value, FaceGenerationMode.Reference);
-                WorldFaceManifest optimized = WorldFaceManifestBuilder.Capture(world, FlagManager.flags.game!, FlagManager.flags.seed!.Value, FaceGenerationMode.Optimized);
+                string game = FlagManager.flags.game ?? throw new InvalidOperationException("The simulated GPU upload game is not set.");
+                int seed = FlagManager.flags.seed ?? throw new InvalidOperationException("The simulated GPU upload seed is not set.");
+                WorldFaceManifest reference = WorldFaceManifestBuilder.Capture(world, game, seed, FaceGenerationMode.Reference);
+                WorldFaceManifest optimized = WorldFaceManifestBuilder.Capture(world, game, seed, FaceGenerationMode.Optimized);
                 if (!string.Equals(reference.Faces.Sha256, optimized.Faces.Sha256, StringComparison.Ordinal))
                     throw new InvalidDataException("Native streaming faces differ from the reference authority.");
                 validatedRevision = world.Revision;
@@ -833,7 +835,7 @@ namespace MVoxelEngine1.Application.Simulation
         {
             writer.WriteNumber("actualGpuUploadCount", 0);
             writer.WriteString("game", FlagManager.flags.game);
-            writer.WriteNumber("seed", FlagManager.flags.seed!.Value);
+            writer.WriteNumber("seed", FlagManager.flags.seed ?? throw new InvalidOperationException("The simulated GPU upload seed is not set."));
             writer.WriteString("faceGenerationMode", "Optimized");
             writer.WriteString("validationMode", (FlagManager.flags.faceGenerationMode ?? FaceGenerationMode.Optimized).ToString());
             writer.WriteString("worldImplementation", "Native");

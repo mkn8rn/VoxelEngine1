@@ -1,4 +1,5 @@
 using MVoxelEngine1.Infrastructure.Resources;
+using System.Diagnostics.CodeAnalysis;
 using MVoxelEngine1.Infrastructure.Managers;
 
 namespace MVoxelEngine1.Infrastructure.Loaders
@@ -143,13 +144,13 @@ namespace MVoxelEngine1.Infrastructure.Loaders
                     continue;
                 }
 
-                if (worldSaves.Values.Contains(input!, StringComparer.OrdinalIgnoreCase))
+                if (worldSaves.Values.Contains(input, StringComparer.OrdinalIgnoreCase))
                 {
                     Console.WriteLine(EngineMessages.WorldNameInUse);
                     continue;
                 }
 
-                worldName = input!;
+                worldName = input;
                 return;
             }
         }
@@ -169,7 +170,7 @@ namespace MVoxelEngine1.Infrastructure.Loaders
             seed = parsedSeed;
         }
 
-        public static bool IsLatinAlphabet(string? input)
+        public static bool IsLatinAlphabet([NotNullWhen(true)] string? input)
         {
             if (string.IsNullOrWhiteSpace(input))
                 return false;
