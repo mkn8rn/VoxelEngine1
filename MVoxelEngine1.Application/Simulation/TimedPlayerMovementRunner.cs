@@ -6,11 +6,13 @@ namespace MVoxelEngine1.Application.Simulation
 {
     internal static class TimedPlayerMovementRunner
     {
+        internal const int MaximumFrameRate = 1000;
+
         public static TimedPlayerMovementResult Run(Player player, IReadOnlyList<TimedPlayerInputStep> steps, int frameRate, Action<TimedPlayerInputBoundary>? inputBoundary = null, Action<TimedPlayerMovementFrame>? frameUpdated = null)
         {
             ArgumentNullException.ThrowIfNull(player);
             ArgumentNullException.ThrowIfNull(steps);
-            if (frameRate <= 0 || frameRate > 1000)
+            if (frameRate <= 0 || frameRate > MaximumFrameRate)
             {
                 throw new ArgumentOutOfRangeException(nameof(frameRate), "The simulated frame rate must be from 1 through 1000.");
             }

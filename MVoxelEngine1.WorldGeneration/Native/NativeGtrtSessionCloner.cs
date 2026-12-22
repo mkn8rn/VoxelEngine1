@@ -44,7 +44,7 @@ internal static class NativeGtrtSessionCloner
         for (int recordIndex = 0; recordIndex < chunks.Length; recordIndex++)
         {
             NativeMaterializedChunkRecord chunk = chunks[recordIndex];
-            if (chunk.State == 0)
+            if (chunk.State == NativeMaterializedTerrain.UnusedRecord)
                 continue;
             int slot = NativeGtrtSessionView.GetMaterializedSlot(chunk.ChunkX, chunk.ChunkY, chunk.ChunkZ, index.Length);
             while (index[slot] != 0)

@@ -85,21 +85,26 @@ namespace MVoxelEngine1.Infrastructure.Diagnostics
         public static void RecordSmoothValueNoise(long elapsedTicks) => Interlocked.Add(ref smoothValueNoiseTicks, elapsedTicks);
         public static void RecordHeightMap(long elapsedTicks) => Interlocked.Add(ref heightMapTicks, elapsedTicks);
         public static void RecordProfileDerivation(long elapsedTicks) => Interlocked.Add(ref profileDerivationTicks, elapsedTicks);
+        private const int AllAirKind = 1;
+        private const int AllStoneKind = 2;
+        private const int AllSoilKind = 3;
+        private const int AllWaterKind = 4;
+
         public static void RecordChunkKind(int uniformOverride)
         {
             Interlocked.Increment(ref chunks);
             switch (uniformOverride)
             {
-                case 1:
+                case AllAirKind:
                     Interlocked.Increment(ref allAirChunks);
                     break;
-                case 2:
+                case AllStoneKind:
                     Interlocked.Increment(ref allStoneChunks);
                     break;
-                case 3:
+                case AllSoilKind:
                     Interlocked.Increment(ref allSoilChunks);
                     break;
-                case 4:
+                case AllWaterKind:
                     Interlocked.Increment(ref allWaterChunks);
                     break;
                 default:

@@ -69,12 +69,12 @@ internal readonly ref partial struct NativeGtrtSessionView
         MeshReadySlots.CopyTo(ReadRange<NativeReadySlot>(layout.ReadySlotsBackup, header.RequiredChunkCount));
         FreeRanges.CopyTo(ReadRange<NativePacketWordRange>(layout.FreeRangesBackup, layout.FreeRangeCapacity));
         ReadRange<byte>(layout.ChangedColumns, header.ColumnCount).Clear();
-        State.TransactionOpen = 1;
+        State.TransactionOpen = NativeGtrtSessionState.TransactionActive;
     }
 
     internal void CommitStreamingRun()
     {
-        if (State.TransactionOpen == 0)
+        if (State.TransactionOpen == NativeGtrtSessionState.TransactionClosed)
             return;
         for (int index = 0; index < PreviousPackets.Length; index++)
         {
@@ -83,12 +83,12 @@ internal readonly ref partial struct NativeGtrtSessionView
                 ReleasePacketRange(previous.OpaqueWordOffset, checked(previous.OpaqueWordCount + previous.TransparentWordCount));
         }
 
-        State.TransactionOpen = 0;
+        State.TransactionOpen = NativeGtrtSessionState.TransactionClosed;
     }
 
     internal bool RollbackStreamingRun()
     {
-        if (State.TransactionOpen == 0)
+        if (State.TransactionOpen == NativeGtrtSessionState.TransactionClosed)
             return false;
         if (State.ClaimedGenerationCount != 0 || State.ClaimedMeshCount != 0 || State.PacketConsumerCount != 0)
             throw new InvalidOperationException("Native streaming rollback requires idle workers and packet readers.");

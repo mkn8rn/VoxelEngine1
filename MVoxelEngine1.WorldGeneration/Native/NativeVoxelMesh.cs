@@ -4,8 +4,10 @@ namespace MVoxelEngine1.WorldGeneration.Native;
 
 internal static class NativeVoxelMesh
 {
-    private const int AxisX = 0;
-    private const int AxisY = 1;
+    internal const int AxisX = 0;
+    internal const int AxisY = 1;
+    internal const int AxisZ = 2;
+    private const int AxisCount = 3;
 
     internal static bool TryEmit(
         scoped ref NativeGtrtSessionView session,
@@ -14,7 +16,7 @@ internal static class NativeVoxelMesh
         Span<int> positiveFaceScratch,
         scoped ref NativeGeneratedFaceWriter writer)
     {
-        for (int axis = 0; axis < 3; axis++)
+        for (int axis = 0; axis < AxisCount; axis++)
         {
             if (!TryEmitAxis(
                     ref session,
@@ -274,22 +276,22 @@ internal static class NativeVoxelMesh
                 normalSize = session.ChunkSizeX;
                 uSize = session.ChunkSizeZ;
                 vSize = session.ChunkSizeY;
-                negativeDirection = 0;
-                positiveDirection = 1;
+                negativeDirection = (byte)Faces.LEFT;
+                positiveDirection = (byte)Faces.RIGHT;
                 return;
             case AxisY:
                 normalSize = session.ChunkSizeY;
                 uSize = session.ChunkSizeX;
                 vSize = session.ChunkSizeZ;
-                negativeDirection = 2;
-                positiveDirection = 3;
+                negativeDirection = (byte)Faces.BOTTOM;
+                positiveDirection = (byte)Faces.TOP;
                 return;
             default:
                 normalSize = session.ChunkSizeZ;
                 uSize = session.ChunkSizeX;
                 vSize = session.ChunkSizeY;
-                negativeDirection = 4;
-                positiveDirection = 5;
+                negativeDirection = (byte)Faces.BACK;
+                positiveDirection = (byte)Faces.FRONT;
                 return;
         }
     }

@@ -4,6 +4,7 @@ using MVoxelEngine1.Infrastructure.Models.Generation;
 namespace MVoxelEngine1.WorldGeneration.Native;
 internal static class NativeMaterializedTerrain
 {
+    internal const int UnusedRecord = 0;
     private const int ActiveRecord = 1;
     internal const int DeferredRecord = 2;
     internal static bool TryReserveSavedChunk(scoped ref NativeGtrtSessionView session, int chunkX, int chunkY, int chunkZ, out int index)

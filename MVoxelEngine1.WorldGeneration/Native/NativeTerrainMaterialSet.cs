@@ -10,6 +10,7 @@ internal readonly struct NativeTerrainMaterialSet
     internal const int StoneIndex = 0;
     internal const int SoilIndex = 1;
     internal const int WaterIndex = 2;
+    internal const int Count = 3;
 
     internal NativeTerrainMaterialSet(NativeBlockDescriptor stone, NativeBlockDescriptor soil, NativeBlockDescriptor water, bool resolved = false)
     {

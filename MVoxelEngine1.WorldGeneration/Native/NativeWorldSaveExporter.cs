@@ -874,7 +874,7 @@ internal sealed class NativeWorldSaveExporter
         writer.Write(flags);
 
         byte faceFlags = 0;
-        for (byte direction = 0; direction < 6; direction++)
+        for (byte direction = 0; direction < FaceDirections.Count; direction++)
         {
             if (IsOpaqueFace(
                     ref view,
@@ -889,7 +889,7 @@ internal sealed class NativeWorldSaveExporter
         writer.Write((byte)0);
         writer.Write(allOneBlockId);
 
-        for (byte direction = 0; direction < 6; direction++)
+        for (byte direction = 0; direction < FaceDirections.Count; direction++)
         {
             WriteOpaquePlane(
                 ref view,
@@ -897,7 +897,7 @@ internal sealed class NativeWorldSaveExporter
                 materializedChunkIndex,
                 direction);
         }
-        for (byte direction = 0; direction < 6; direction++)
+        for (byte direction = 0; direction < FaceDirections.Count; direction++)
         {
             WriteTransparentPlane(
                 ref view,

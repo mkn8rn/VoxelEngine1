@@ -98,7 +98,7 @@ internal sealed class NativeReferenceFaceGenerator
         {
             if (uniform == 0)
                 return faces;
-            for (byte direction = 0; direction < 6; direction++)
+            for (byte direction = 0; direction < FaceDirections.Count; direction++)
             {
                 (int nx, int ny, int nz) = Normal(direction);
                 if (TryUniform(ref view, chunk.ChunkX + nx, chunk.ChunkY + ny,
@@ -133,7 +133,7 @@ internal sealed class NativeReferenceFaceGenerator
             ushort source = GetBlock(ref view, index, x, y, z);
             if (source == 0)
                 continue;
-            for (byte direction = 0; direction < 6; direction++)
+            for (byte direction = 0; direction < FaceDirections.Count; direction++)
                 Emit(ref view, index, x, y, z, direction, source, faces);
         }
         return faces;
@@ -198,7 +198,7 @@ internal sealed class NativeReferenceFaceGenerator
 
     private bool CanReadProfiles(ref NativeGtrtSessionView view, ref readonly NativeChunkRecord chunk)
     {
-        for (int direction = -1; direction < 6; direction++)
+        for (int direction = -1; direction < FaceDirections.Count; direction++)
         {
             (int x, int y, int z) = direction < 0 ? (0, 0, 0) : Normal((byte)direction);
             if (view.FindMaterializedChunkIndex(chunk.ChunkX + x, chunk.ChunkY + y, chunk.ChunkZ + z) >= 0)

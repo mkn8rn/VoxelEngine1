@@ -69,10 +69,12 @@ namespace MVoxelEngine1.Graphics
             GL.DeleteShader(ID);
         }
 
+        private const int UniformNotFound = -1;
+
         private int GetUniformLocation(string name)
         {
             int location = GL.GetUniformLocation(ID, name);
-            if (location == -1)
+            if (location == UniformNotFound)
             {
                 Console.WriteLine($"Warning: Uniform '{name}' not found or not used in shader.");
             }
@@ -82,7 +84,7 @@ namespace MVoxelEngine1.Graphics
         public void SetUniform(string name, Vector3 value)
         {
             int location = GetUniformLocation(name);
-            if (location != -1)
+            if (location != UniformNotFound)
             {
                 GL.Uniform3(location, value);
             }
@@ -90,7 +92,7 @@ namespace MVoxelEngine1.Graphics
         public void SetUniform(string name, float value)
         {
             int location = GetUniformLocation(name);
-            if (location != -1)
+            if (location != UniformNotFound)
             {
                 GL.Uniform1(location, value);
             }

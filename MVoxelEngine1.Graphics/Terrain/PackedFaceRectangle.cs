@@ -15,7 +15,7 @@ namespace MVoxelEngine1.Graphics.Terrain
                 throw new ArgumentOutOfRangeException(nameof(y));
             if ((uint)z > byte.MaxValue)
                 throw new ArgumentOutOfRangeException(nameof(z));
-            if (direction >= 6)
+            if (direction >= FaceDirections.Count)
                 throw new ArgumentOutOfRangeException(nameof(direction));
             return (uint)x | ((uint)y << 8) | ((uint)z << 16) | ((uint)direction << 24);
         }
@@ -52,7 +52,7 @@ namespace MVoxelEngine1.Graphics.Terrain
             for (int index = 0; index < words.Length; index += WordsPerRectangle)
             {
                 uint position = words[index];
-                if ((position & 0xF8000000u) != 0 || ((position >> 24) & 0x07) >= 6)
+                if ((position & 0xF8000000u) != 0 || ((position >> 24) & 0x07) >= FaceDirections.Count)
                 {
                     throw new InvalidDataException("Packed face rectangle position is invalid.");
                 }
@@ -78,7 +78,7 @@ namespace MVoxelEngine1.Graphics.Terrain
             y = (byte)(packed >> 8);
             z = (byte)(packed >> 16);
             direction = (byte)((packed >> 24) & 0x07);
-            if (direction >= 6)
+            if (direction >= FaceDirections.Count)
                 throw new InvalidDataException($"Packed face direction {direction} is invalid.");
         }
 

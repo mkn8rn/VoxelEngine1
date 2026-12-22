@@ -62,23 +62,30 @@ namespace MVoxelEngine1.WorldGeneration
             private readonly IncrementalHash transparent = CreateHasher("transparent");
             private readonly IncrementalHash[] opaqueDirections = CreateDirectionHashers("opaque");
             private readonly IncrementalHash[] transparentDirections = CreateDirectionHashers("transparent");
-            private readonly long[] opaqueCounts = new long[6];
-            private readonly long[] transparentCounts = new long[6];
+            private readonly long[] opaqueCounts = new long[FaceDirections.Count];
+            private readonly long[] transparentCounts = new long[FaceDirections.Count];
             private CanonicalRenderFace? previous;
             private long faceCount;
             private long opaqueCount;
             private long transparentCount;
             private bool completed;
-            private const int BytesPerHashBuffer = 18 * 128;
+            private const int EncodedFaceByteCount = 18;
+            private const int BytesPerHashBuffer = EncodedFaceByteCount * 128;
+            private const int AllStream = 0;
+            private const int OpaqueStream = 1;
+            private const int TransparentStream = 2;
+            private const int FirstOpaqueDirectionStream = 3;
+            private const int FirstTransparentDirectionStream = FirstOpaqueDirectionStream + FaceDirections.Count;
+            private const int StreamCount = FirstTransparentDirectionStream + FaceDirections.Count;
             public void AppendSorted(IReadOnlyList<CanonicalRenderFace> faces)
             {
                 if (completed)
                     throw new InvalidOperationException("The canonical face digest is complete.");
                 if (faces.Count == 0)
                     return;
-                Span<byte> encoded = stackalloc byte[18];
-                Span<byte> buffers = stackalloc byte[15 * BytesPerHashBuffer];
-                Span<int> lengths = stackalloc int[15];
+                Span<byte> encoded = stackalloc byte[EncodedFaceByteCount];
+                Span<byte> buffers = stackalloc byte[StreamCount * BytesPerHashBuffer];
+                Span<int> lengths = stackalloc int[StreamCount];
                 lengths.Clear();
                 for (int index = 0; index < faces.Count; index++)
                 {
@@ -96,18 +103,18 @@ namespace MVoxelEngine1.WorldGeneration
                     }
 
                     Encode(face, encoded);
-                    AppendBuffered(0, buffers, lengths, encoded);
+                    AppendBuffered(AllStream, buffers, lengths, encoded);
                     if (face.RenderPass == CanonicalRenderPass.Opaque)
                     {
-                        AppendBuffered(1, buffers, lengths, encoded);
-                        AppendBuffered(3 + face.Direction, buffers, lengths, encoded);
+                        AppendBuffered(OpaqueStream, buffers, lengths, encoded);
+                        AppendBuffered(FirstOpaqueDirectionStream + face.Direction, buffers, lengths, encoded);
                         opaqueCounts[face.Direction]++;
                         opaqueCount++;
                     }
                     else
                     {
-                        AppendBuffered(2, buffers, lengths, encoded);
-                        AppendBuffered(9 + face.Direction, buffers, lengths, encoded);
+                        AppendBuffered(TransparentStream, buffers, lengths, encoded);
+                        AppendBuffered(FirstTransparentDirectionStream + face.Direction, buffers, lengths, encoded);
                         transparentCounts[face.Direction]++;
                         transparentCount++;
                     }
@@ -138,11 +145,11 @@ namespace MVoxelEngine1.WorldGeneration
 
             private IncrementalHash GetHasher(int index) => index switch
             {
-                0 => all,
-                1 => opaque,
-                2 => transparent,
-                < 9 => opaqueDirections[index - 3],
-                _ => transparentDirections[index - 9]
+                AllStream => all,
+                OpaqueStream => opaque,
+                TransparentStream => transparent,
+                < FirstTransparentDirectionStream => opaqueDirections[index - FirstOpaqueDirectionStream],
+                _ => transparentDirections[index - FirstTransparentDirectionStream]
             };
             public CanonicalFaceSetDigest Complete()
             {
@@ -174,7 +181,7 @@ namespace MVoxelEngine1.WorldGeneration
 
         private static IncrementalHash[] CreateDirectionHashers(string pass)
         {
-            var result = new IncrementalHash[6];
+            var result = new IncrementalHash[FaceDirections.Count];
             for (byte direction = 0; direction < result.Length; direction++)
                 result[direction] = CreateHasher($"{pass}:{direction}");
             return result;
@@ -182,7 +189,7 @@ namespace MVoxelEngine1.WorldGeneration
 
         private static FaceDirectionDigest[] FinishDirections(IncrementalHash[] hashers, long[] counts)
         {
-            var result = new FaceDirectionDigest[6];
+            var result = new FaceDirectionDigest[FaceDirections.Count];
             for (byte direction = 0; direction < result.Length; direction++)
             {
                 result[direction] = new FaceDirectionDigest
@@ -217,7 +224,7 @@ namespace MVoxelEngine1.WorldGeneration
 
         private static void Validate(CanonicalRenderFace face)
         {
-            if (face.Direction >= 6)
+            if (face.Direction >= FaceDirections.Count)
                 throw new ArgumentOutOfRangeException(nameof(face), "The face direction must be from 0 through 5.");
             if (face.RenderPass is not (CanonicalRenderPass.Opaque or CanonicalRenderPass.Transparent))
                 throw new ArgumentOutOfRangeException(nameof(face), "The render pass is invalid.");

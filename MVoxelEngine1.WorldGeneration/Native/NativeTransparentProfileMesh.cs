@@ -1,3 +1,4 @@
+using MVoxelEngine1.Graphics.Models;
 using System.Runtime.CompilerServices;
 using MVoxelEngine1.Infrastructure.Models.Generation;
 
@@ -24,10 +25,10 @@ internal static class NativeTransparentProfileMesh
             ref readonly BlockColumnProfile source = ref profiles[x * depth + z];
             if (x + 1 < width)
                 EmitPair(in source, in profiles[(x + 1) * depth + z], chunkStart, chunkEnd,
-                    1, x, z, 0, x + 1, z, ref writer);
+                    (byte)Faces.RIGHT, x, z, (byte)Faces.LEFT, x + 1, z, ref writer);
             if (z + 1 < depth)
                 EmitPair(in source, in profiles[x * depth + z + 1], chunkStart, chunkEnd,
-                    5, x, z, 4, x, z + 1, ref writer);
+                    (byte)Faces.FRONT, x, z, (byte)Faces.BACK, x, z + 1, ref writer);
         }
     }
 

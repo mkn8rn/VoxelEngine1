@@ -33,7 +33,7 @@ internal readonly ref partial struct NativeGtrtSessionView
                 }
 
                 ref NativeMaterializedChunkRecord chunk = ref MaterializedChunks[index];
-                if (chunk.State != 0 && chunk.ChunkX == chunkX && chunk.ChunkY == chunkY && chunk.ChunkZ == chunkZ)
+                if (chunk.State != NativeMaterializedTerrain.UnusedRecord && chunk.ChunkX == chunkX && chunk.ChunkY == chunkY && chunk.ChunkZ == chunkZ)
                     return index;
             }
 

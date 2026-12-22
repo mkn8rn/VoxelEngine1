@@ -123,7 +123,7 @@ namespace MVoxelEngine1.Application
         private static int GetSimulatedFrameRate()
         {
             int frameRate = FlagManager.flags.simulatedFrameRate ?? 60;
-            if (frameRate <= 0 || frameRate > 1000)
+            if (frameRate <= 0 || frameRate > TimedPlayerMovementRunner.MaximumFrameRate)
                 throw new InvalidOperationException("The simulated frame rate must be from 1 through 1000.");
             return frameRate;
         }

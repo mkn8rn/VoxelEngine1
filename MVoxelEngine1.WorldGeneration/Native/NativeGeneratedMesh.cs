@@ -142,7 +142,7 @@ internal static class NativeGeneratedMesh
                 session.ChunkSizeZ, chunk.ChunkY * session.ChunkSizeY, ref writer);
         }
 
-        for (int material = 0; material < 3; material++)
+        for (int material = 0; material < NativeTerrainMaterialSet.Count; material++)
         {
             NativeBlockDescriptor descriptor = GetMaterial(materials, material);
             if (descriptor.Id == 0 || !MaterialIntersectsChunk(ref session, chunk, material))
@@ -198,7 +198,7 @@ internal static class NativeGeneratedMesh
         required = chunk.StorageKind != NativeChunkStorageKind.GeneratedProfile || column.ReplacementMode == NativeReplacementMode.PerBlock;
         if (required)
             return true;
-        for (byte direction = 0; direction < 6; direction++)
+        for (byte direction = 0; direction < FaceDirections.Count; direction++)
         {
             int neighborX = chunk.ChunkX;
             int neighborY = chunk.ChunkY;

@@ -208,7 +208,7 @@ ArgumentNullException.ThrowIfNull(program);
                 program.SetUniform("useTransparentList", 0f);
                 GL.DrawElementsInstanced(
                     PrimitiveType.Triangles,
-                    6,
+                    QuadIndices.Length,
                     DrawElementsType.UnsignedShort,
                     IntPtr.Zero,
                     opaqueRectangleCount);
@@ -243,7 +243,7 @@ ArgumentNullException.ThrowIfNull(program);
                 program.SetUniform("useTransparentList", 1f);
                 GL.DrawElementsInstanced(
                     PrimitiveType.Triangles,
-                    6,
+                    QuadIndices.Length,
                     DrawElementsType.UnsignedShort,
                     IntPtr.Zero,
                     transparentRectangleCount);

@@ -59,7 +59,7 @@ internal ref struct NativeGeneratedFaceWriter
 
     internal void SelectMaterial(int material, bool opaque)
     {
-        if ((uint)material >= 3)
+        if ((uint)material >= NativeTerrainMaterialSet.Count)
         {
             Valid = false;
             return;
@@ -110,7 +110,7 @@ internal ref struct NativeGeneratedFaceWriter
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private void Emit(int material, bool opaque, byte direction, int x, int y, int z, int extentU, int extentV, bool clippedProfile = false)
     {
-        if (!Valid || (uint)material >= 3 || (definedMaterials & (1u << material)) == 0)
+        if (!Valid || (uint)material >= NativeTerrainMaterialSet.Count || (definedMaterials & (1u << material)) == 0)
         {
             Valid = false;
             return;
@@ -156,7 +156,7 @@ internal ref struct NativeGeneratedFaceWriter
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private void EmitDefinedDescriptor(scoped in NativeBlockDescriptor descriptor, bool opaque, byte direction, int x, int y, int z, int extentU, int extentV)
     {
-        if (!Valid || direction >= 6 || (uint)x > byte.MaxValue || (uint)y > byte.MaxValue || (uint)z > byte.MaxValue || (uint)(extentU - 1) > byte.MaxValue || (uint)(extentV - 1) > byte.MaxValue)
+        if (!Valid || direction >= FaceDirections.Count || (uint)x > byte.MaxValue || (uint)y > byte.MaxValue || (uint)z > byte.MaxValue || (uint)(extentU - 1) > byte.MaxValue || (uint)(extentV - 1) > byte.MaxValue)
         {
             Valid = false;
             return;

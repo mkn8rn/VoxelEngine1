@@ -169,6 +169,9 @@ internal readonly ref partial struct NativeGtrtSessionView
             (GetMeshFacePlaneCount() * 2 + (opaque ? 0 : wordCount)) * sizeof(uint));
         return ReadRange<uint>(offset, wordCount);
     }
+    private const int WorkspaceFree = 0;
+    private const int WorkspaceHeld = 1;
+
     internal bool TryAcquireGenerationWorkspace(int workerIndex)
     {
         if ((uint)workerIndex >= (uint)header.GenerationWorkerCount)
@@ -179,7 +182,7 @@ internal readonly ref partial struct NativeGtrtSessionView
 
         Span<NativeGenerationWorkspaceRecord> workspaces = GenerationWorkspaces;
         ref NativeGenerationWorkspaceRecord workspace = ref workspaces[workerIndex];
-        if (Interlocked.CompareExchange(ref workspace.State, 1, 0) != 0)
+        if (Interlocked.CompareExchange(ref workspace.State, WorkspaceHeld, WorkspaceFree) != WorkspaceFree)
         {
             Fail(NativeGtrtFailureCode.InvalidGenerationWorkspace);
             return false;
@@ -200,7 +203,7 @@ internal readonly ref partial struct NativeGtrtSessionView
         Span<NativeGenerationWorkspaceRecord> workspaces = GenerationWorkspaces;
         ref NativeGenerationWorkspaceRecord workspace = ref workspaces[workerIndex];
         workspace.Epoch = 0;
-        if (Interlocked.CompareExchange(ref workspace.State, 0, 1) != 1)
+        if (Interlocked.CompareExchange(ref workspace.State, WorkspaceFree, WorkspaceHeld) != WorkspaceHeld)
         {
             Fail(NativeGtrtFailureCode.InvalidGenerationWorkspace);
         }
@@ -216,7 +219,7 @@ internal readonly ref partial struct NativeGtrtSessionView
 
         Span<NativeMeshWorkspaceRecord> workspaces = MeshWorkspaces;
         ref NativeMeshWorkspaceRecord workspace = ref workspaces[workerIndex];
-        if (Interlocked.CompareExchange(ref workspace.State, 1, 0) != 0)
+        if (Interlocked.CompareExchange(ref workspace.State, WorkspaceHeld, WorkspaceFree) != WorkspaceFree)
         {
             Fail(NativeGtrtFailureCode.InvalidMeshWorkspace);
             return false;
@@ -237,7 +240,7 @@ internal readonly ref partial struct NativeGtrtSessionView
         Span<NativeMeshWorkspaceRecord> workspaces = MeshWorkspaces;
         ref NativeMeshWorkspaceRecord workspace = ref workspaces[workerIndex];
         workspace.Epoch = 0;
-        if (Interlocked.CompareExchange(ref workspace.State, 0, 1) != 1)
+        if (Interlocked.CompareExchange(ref workspace.State, WorkspaceFree, WorkspaceHeld) != WorkspaceHeld)
             Fail(NativeGtrtFailureCode.InvalidMeshWorkspace);
     }
 
@@ -469,7 +472,7 @@ internal readonly ref partial struct NativeGtrtSessionView
             Span<NativeMeshWorkspaceRecord> workspaces = MeshWorkspaces;
             foreach (ref NativeMeshWorkspaceRecord workspace in workspaces)
             {
-                if (Volatile.Read(ref workspace.State) != 0)
+                if (Volatile.Read(ref workspace.State) != WorkspaceFree)
                     return false;
             }
 
@@ -513,7 +516,7 @@ internal readonly ref partial struct NativeGtrtSessionView
         int publicationState = Volatile.Read(ref state.PublicationState);
         if (publicationState == NativeGtrtSessionState.Unpublished)
         {
-            if (Interlocked.CompareExchange(ref state.PublicationState, -1, NativeGtrtSessionState.Unpublished) != NativeGtrtSessionState.Unpublished)
+            if (Interlocked.CompareExchange(ref state.PublicationState, NativeGtrtSessionState.Publishing, NativeGtrtSessionState.Unpublished) != NativeGtrtSessionState.Unpublished)
             {
                 return false;
             }
@@ -576,12 +579,12 @@ internal readonly ref partial struct NativeGtrtSessionView
     {
         ref NativeGtrtSessionState state = ref State;
         int disposalState = Volatile.Read(ref state.DisposalState);
-        if (disposalState == 0)
+        if (disposalState == NativeGtrtSessionState.NotDisposing)
         {
-            disposalState = Interlocked.CompareExchange(ref state.DisposalState, 1, 0);
+            disposalState = Interlocked.CompareExchange(ref state.DisposalState, NativeGtrtSessionState.Disposing, NativeGtrtSessionState.NotDisposing);
         }
 
-        if (disposalState != 0 && disposalState != 1)
+        if (disposalState != NativeGtrtSessionState.NotDisposing && disposalState != NativeGtrtSessionState.Disposing)
             return false;
         RequestCancellation();
         if (Volatile.Read(ref state.ClaimedGenerationCount) != 0 || Volatile.Read(ref state.ClaimedMeshCount) != 0)
@@ -589,14 +592,14 @@ internal readonly ref partial struct NativeGtrtSessionView
         Span<NativeGenerationWorkspaceRecord> generationWorkspaces = GenerationWorkspaces;
         foreach (ref NativeGenerationWorkspaceRecord workspace in generationWorkspaces)
         {
-            if (Volatile.Read(ref workspace.State) != 0)
+            if (Volatile.Read(ref workspace.State) != WorkspaceFree)
                 return false;
         }
 
         Span<NativeMeshWorkspaceRecord> meshWorkspaces = MeshWorkspaces;
         foreach (ref NativeMeshWorkspaceRecord workspace in meshWorkspaces)
         {
-            if (Volatile.Read(ref workspace.State) != 0)
+            if (Volatile.Read(ref workspace.State) != WorkspaceFree)
                 return false;
         }
 

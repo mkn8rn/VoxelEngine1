@@ -11,9 +11,9 @@ internal static class NativeUniformProfileBoundary
     {
         int axis = direction / 2;
         int delta = (direction & 1) == 0 ? -1 : 1;
-        int neighborX = source.ChunkX + (axis == 0 ? delta : 0);
-        int neighborY = source.ChunkY + (axis == 1 ? delta : 0);
-        int neighborZ = source.ChunkZ + (axis == 2 ? delta : 0);
+        int neighborX = source.ChunkX + (axis == NativeVoxelMesh.AxisX ? delta : 0);
+        int neighborY = source.ChunkY + (axis == NativeVoxelMesh.AxisY ? delta : 0);
+        int neighborZ = source.ChunkZ + (axis == NativeVoxelMesh.AxisZ ? delta : 0);
         if (!TryGetProfileColumn(ref session, neighborX, neighborY, neighborZ, out int columnIndex))
             return false;
         NativeColumnRecord column = session.Columns[columnIndex];
@@ -33,9 +33,9 @@ internal static class NativeUniformProfileBoundary
         for (int v = 0; v < vSize; v++)
         for (int u = 0; u < uSize; u++)
         {
-            int x = axis == 0 ? edgeX : u;
-            int z = axis == 2 ? edgeZ : axis == 0 ? u : v;
-            int worldY = unchecked(bottom + (axis == 1 ? normal + delta : v));
+            int x = axis == NativeVoxelMesh.AxisX ? edgeX : u;
+            int z = axis == NativeVoxelMesh.AxisZ ? edgeZ : axis == NativeVoxelMesh.AxisX ? u : v;
+            int worldY = unchecked(bottom + (axis == NativeVoxelMesh.AxisY ? normal + delta : v));
             ushort neighbor = materials.GetBlockWorld(in profiles[x * depth + z], worldY);
             bool neighborOpaque = neighbor != 0 && (neighbor == stone.Id ? stoneOpaque :
                 neighbor == soil.Id ? soilOpaque : waterOpaque);

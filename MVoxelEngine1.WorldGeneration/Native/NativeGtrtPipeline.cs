@@ -47,6 +47,7 @@ public sealed class NativeGtrtPipeline : IDisposable
     private int consumedPacketCount;
     private int retiredPacketCount;
     private int packetConsumptionState;
+    private const int RunInProgress = -1;
     private int completedRunCount;
     private bool packetConsumptionCompleted;
     private bool pendingEdit;
@@ -182,7 +183,7 @@ public sealed class NativeGtrtPipeline : IDisposable
 
     public NativePreUploadPacket Run(long seed)
     {
-        if (Interlocked.CompareExchange(ref completedRunCount, -1, 0) != 0)
+        if (Interlocked.CompareExchange(ref completedRunCount, RunInProgress, 0) != 0)
         {
             throw new InvalidOperationException("The native GTRT seed is already published.");
         }
@@ -214,7 +215,7 @@ public sealed class NativeGtrtPipeline : IDisposable
             throw new InvalidOperationException("All current native packets must retire before movement.");
         }
 
-        if (Interlocked.CompareExchange(ref completedRunCount, -1, runCount) != runCount)
+        if (Interlocked.CompareExchange(ref completedRunCount, RunInProgress, runCount) != runCount)
         {
             throw new InvalidOperationException("The native GTRT pipeline is already moving.");
         }
@@ -233,7 +234,7 @@ public sealed class NativeGtrtPipeline : IDisposable
         catch
         {
             RestorePreviousRun();
-            if (Volatile.Read(ref completedRunCount) == -1)
+            if (Volatile.Read(ref completedRunCount) == RunInProgress)
                 Volatile.Write(ref completedRunCount, runCount);
             throw;
         }
@@ -296,7 +297,7 @@ public sealed class NativeGtrtPipeline : IDisposable
                     if (!runRolledBack)
                         throw new InvalidOperationException("Native packet growth requires a completed rollback.",failure);
                     session.ExpandPacketStorage();
-                    Volatile.Write(ref completedRunCount, -1);
+                    Volatile.Write(ref completedRunCount, RunInProgress);
                 }
                 catch (Exception growthFailure)
                 {
@@ -362,7 +363,7 @@ public sealed class NativeGtrtPipeline : IDisposable
             throw new InvalidOperationException("All current native packets must retire before an edit.");
         }
 
-        if (Interlocked.CompareExchange(ref completedRunCount, -1, runCount) != runCount)
+        if (Interlocked.CompareExchange(ref completedRunCount, RunInProgress, runCount) != runCount)
         {
             throw new InvalidOperationException("The native GTRT pipeline is already changing.");
         }
@@ -972,7 +973,7 @@ public sealed class NativeGtrtPipeline : IDisposable
             }
         }
 
-        if (Volatile.Read(ref completedRunCount) == -1)
+        if (Volatile.Read(ref completedRunCount) == RunInProgress)
             Volatile.Write(ref completedRunCount, runCount);
     }
 }
