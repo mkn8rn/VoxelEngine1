@@ -566,14 +566,11 @@ internal sealed class NativeWorldSaveExporter
                 y = direction == 2 ? 0 : view.ChunkSizeY - 1;
                 z = cellIndex % view.ChunkSizeZ;
                 break;
-            case 4:
-            case 5:
+            default:
                 x = cellIndex / view.ChunkSizeY;
                 y = cellIndex % view.ChunkSizeY;
                 z = direction == 4 ? 0 : view.ChunkSizeZ - 1;
                 break;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(direction));
         }
 
         if (!NativeMaterializedTerrain.TryGetStoredBlock(

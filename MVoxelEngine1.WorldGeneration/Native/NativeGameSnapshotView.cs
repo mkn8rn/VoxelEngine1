@@ -42,8 +42,6 @@ internal readonly ref struct NativeGameSnapshotView
         int count = header.BiomeCount;
         if (count == 0)
             throw new InvalidDataException("The native game snapshot has no biome.");
-        if (count == 1)
-            return 0;
         ulong x = (uint)chunkX;
         ulong z = (uint)chunkZ;
         ulong hash = (ulong)seed;

@@ -278,12 +278,15 @@ internal static class NativeMaterializedTerrain
         Span<ushort> scratch = stackalloc ushort[VoxelSection.VoxelCount];
         for (int sectionIndex = 0; sectionIndex < session.SectionsPerChunk; sectionIndex++)
         {
-            int recordIndex = materializedIndex >= 0 ? session.MaterializedSectionMaps[materialized.SectionMapOffset + sectionIndex] : -1;
-            if (recordIndex >= 0)
+            if (materializedIndex >= 0)
             {
-                if (sectionIndex == targetSection && session.MaterializedSections[recordIndex].StorageKind != NativeSectionStorageKind.Raw)
-                    newRawSections++;
-                continue;
+                int recordIndex = session.MaterializedSectionMaps[materialized.SectionMapOffset + sectionIndex];
+                if (recordIndex >= 0)
+                {
+                    if (sectionIndex == targetSection && session.MaterializedSections[recordIndex].StorageKind != NativeSectionStorageKind.Raw)
+                        newRawSections++;
+                    continue;
+                }
             }
 
             bool generated = materializedIndex < 0 || materialized.StorageKind == NativeChunkStorageKind.HybridSections;

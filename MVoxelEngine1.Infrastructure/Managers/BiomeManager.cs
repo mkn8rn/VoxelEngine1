@@ -502,8 +502,7 @@ namespace MVoxelEngine1.Infrastructure.Managers
                 int firstSection = Math.Max(0, cr.MinY == int.MinValue ? 0 : cr.MinY / sectionSize);
                 int lastSection = cr.MaxY == int.MaxValue ? sectionCountY - 1 : cr.MaxY / sectionSize;
                 if (lastSection >= sectionCountY) lastSection = sectionCountY - 1;
-                if (firstSection >= sectionCountY || lastSection < 0) continue;
-                if (firstSection < 0) firstSection = 0;
+                if (firstSection >= sectionCountY) continue;
                 for (int sy = firstSection; sy <= lastSection; sy++)
                 {
                     // verify actual overlap (section world bounds)

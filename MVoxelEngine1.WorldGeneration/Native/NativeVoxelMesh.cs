@@ -279,20 +279,12 @@ internal static class NativeVoxelMesh
                 negativeDirection = 2;
                 positiveDirection = 3;
                 return;
-            case 2:
+            default:
                 normalSize = session.ChunkSizeZ;
                 uSize = session.ChunkSizeX;
                 vSize = session.ChunkSizeY;
                 negativeDirection = 4;
                 positiveDirection = 5;
-                return;
-            default:
-                normalSize = 0;
-                uSize = 0;
-                vSize = 0;
-                negativeDirection = 0;
-                positiveDirection = 0;
-                session.Fail(NativeGtrtFailureCode.InvalidGeneratedMesh);
                 return;
         }
     }

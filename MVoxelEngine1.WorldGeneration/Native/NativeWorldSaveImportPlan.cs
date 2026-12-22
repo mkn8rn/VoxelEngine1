@@ -915,7 +915,7 @@ internal sealed partial class NativeWorldSaveImportPlan
 
         private void Require(int byteCount)
         {
-            if (byteCount < 0 || Position > bytes.Length - byteCount)
+            if (Position > bytes.Length - byteCount)
             {
                 throw new InvalidDataException(
                     "A saved section payload is incomplete.");

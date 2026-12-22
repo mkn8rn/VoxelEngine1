@@ -173,11 +173,6 @@ namespace MVoxelEngine1.Infrastructure.Loaders
             foreach (BaseBlockType baseType in Enum.GetValues<BaseBlockType>())
             {
                 ushort id = (ushort)baseType; // authoritative ID for the base block
-                if (id >= FIRST_CUSTOM_BLOCK_ID)
-                {
-                    throw new InvalidOperationException($"Base block enum value '{baseType}' has underlying id {id} which collides with custom block ID range (>= {FIRST_CUSTOM_BLOCK_ID}).");
-                }
-
                 string name = baseType.ToString();
                 bool isTransparent = NonOpaqueBaseBlocks.Contains(baseType);
                 BlockStateOfMatter StateOfMatter = LiquidBaseBlocks.Contains(baseType) ? BlockStateOfMatter.Liquid : BlockStateOfMatter.Solid;

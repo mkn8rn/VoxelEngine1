@@ -329,13 +329,9 @@ internal static class NativeGeneratedMesh
                 intervalStart = column.SoilStart;
                 intervalEnd = column.SoilEnd;
                 return;
-            case 2:
+            default: // Water
                 intervalStart = column.WaterStart;
                 intervalEnd = column.WaterEnd;
-                return;
-            default:
-                intervalStart = 0;
-                intervalEnd = -1;
                 return;
         }
     }
@@ -408,11 +404,9 @@ internal static class NativeGeneratedMesh
             case 4:
                 neighborZ--;
                 break;
-            case 5:
+            default:
                 neighborZ++;
                 break;
-            default:
-                return false;
         }
 
         bool interior = (uint)neighborX < (uint)context.Width && (uint)neighborZ < (uint)context.Depth;
