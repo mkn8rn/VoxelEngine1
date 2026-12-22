@@ -11,26 +11,27 @@ namespace MVoxelEngine1.Infrastructure.Diagnostics
 
     private static readonly System.Text.Json.JsonSerializerOptions EvidenceJsonOptions0 = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, WriteIndented = true };
         private const long UnrecordedMilliseconds = -1;
+        private const long UnrecordedTicks = -1;
         private static readonly System.Threading.Lock Sync = new();
         private static Stopwatch? timer;
         private static long initialGenerationStartTimestamp;
         private static long initialChunkMeshBuildStartTimestamp;
         private static string game = string.Empty;
         private static int seed;
-        private static long gameLoadTicks;
-        private static long seedAcceptedTicks;
-        private static long initialGenerationStartTicks;
+        private static long gameLoadTicks = UnrecordedTicks;
+        private static long seedAcceptedTicks = UnrecordedTicks;
+        private static long initialGenerationStartTicks = UnrecordedTicks;
         private static long initialGenerationMilliseconds = UnrecordedMilliseconds;
-        private static long initialGenerationCompleteTicks;
-        private static long initialChunkMeshBuildStartTicks;
+        private static long initialGenerationCompleteTicks = UnrecordedTicks;
+        private static long initialChunkMeshBuildStartTicks = UnrecordedTicks;
         private static long initialChunkMeshBuildMilliseconds = UnrecordedMilliseconds;
-        private static long initialChunkMeshBuildCompleteTicks;
-        private static long buildTicks;
-        private static long renderTicks;
-        private static long cameraAppearanceTicks;
-        private static long gpuStreamingStartTicks;
-        private static long generationToRenderTicks;
-        private static long generationToRenderCompleteTicks;
+        private static long initialChunkMeshBuildCompleteTicks = UnrecordedTicks;
+        private static long buildTicks = UnrecordedTicks;
+        private static long renderTicks = UnrecordedTicks;
+        private static long cameraAppearanceTicks = UnrecordedTicks;
+        private static long gpuStreamingStartTicks = UnrecordedTicks;
+        private static long generationToRenderTicks = UnrecordedTicks;
+        private static long generationToRenderCompleteTicks = UnrecordedTicks;
         private static int windowConstructionCount;
         private static int actualGpuUploadCount;
         private static int openGlCallsAllowed;
@@ -40,9 +41,9 @@ namespace MVoxelEngine1.Infrastructure.Diagnostics
 
         public static void ForbidGraphics() => Volatile.Write(ref graphicsForbidden, 1);
         public static bool IsRunning => Volatile.Read(ref timer)is not null;
-        public static bool HasGpuStreamingStarted => Volatile.Read(ref gpuStreamingStartTicks) > 0;
-        public static bool IsComplete => Volatile.Read(ref gameLoadTicks) > 0 && Volatile.Read(ref seedAcceptedTicks) > 0 && Volatile.Read(ref initialGenerationStartTicks) > 0 && Volatile.Read(ref initialGenerationMilliseconds) >= 0 && Volatile.Read(ref initialGenerationCompleteTicks) > 0 && Volatile.Read(ref initialChunkMeshBuildStartTicks) > 0 && Volatile.Read(ref initialChunkMeshBuildMilliseconds) >= 0 && Volatile.Read(ref initialChunkMeshBuildCompleteTicks) > 0 && Volatile.Read(ref buildTicks) > 0 && Volatile.Read(ref renderTicks) > 0 && Volatile.Read(ref cameraAppearanceTicks) > 0 && Volatile.Read(ref gpuStreamingStartTicks) > 0 && Volatile.Read(ref generationToRenderTicks) > 0 && Volatile.Read(ref generationToRenderCompleteTicks) > 0;
-        public static bool IsHeadlessGtrtComplete => Volatile.Read(ref gameLoadTicks) > 0 && Volatile.Read(ref seedAcceptedTicks) > 0 && Volatile.Read(ref initialGenerationStartTicks) > 0 && Volatile.Read(ref initialGenerationMilliseconds) >= 0 && Volatile.Read(ref initialGenerationCompleteTicks) > 0 && Volatile.Read(ref initialChunkMeshBuildStartTicks) > 0 && Volatile.Read(ref initialChunkMeshBuildMilliseconds) >= 0 && Volatile.Read(ref initialChunkMeshBuildCompleteTicks) > 0 && Volatile.Read(ref buildTicks) > 0 && Volatile.Read(ref generationToRenderTicks) > 0 && Volatile.Read(ref generationToRenderCompleteTicks) > 0;
+        public static bool HasGpuStreamingStarted => Volatile.Read(ref gpuStreamingStartTicks) >= 0;
+        public static bool IsComplete => Volatile.Read(ref gameLoadTicks) >= 0 && Volatile.Read(ref seedAcceptedTicks) >= 0 && Volatile.Read(ref initialGenerationStartTicks) >= 0 && Volatile.Read(ref initialGenerationMilliseconds) >= 0 && Volatile.Read(ref initialGenerationCompleteTicks) >= 0 && Volatile.Read(ref initialChunkMeshBuildStartTicks) >= 0 && Volatile.Read(ref initialChunkMeshBuildMilliseconds) >= 0 && Volatile.Read(ref initialChunkMeshBuildCompleteTicks) >= 0 && Volatile.Read(ref buildTicks) >= 0 && Volatile.Read(ref renderTicks) >= 0 && Volatile.Read(ref cameraAppearanceTicks) >= 0 && Volatile.Read(ref gpuStreamingStartTicks) >= 0 && Volatile.Read(ref generationToRenderTicks) >= 0 && Volatile.Read(ref generationToRenderCompleteTicks) >= 0;
+        public static bool IsHeadlessGtrtComplete => Volatile.Read(ref gameLoadTicks) >= 0 && Volatile.Read(ref seedAcceptedTicks) >= 0 && Volatile.Read(ref initialGenerationStartTicks) >= 0 && Volatile.Read(ref initialGenerationMilliseconds) >= 0 && Volatile.Read(ref initialGenerationCompleteTicks) >= 0 && Volatile.Read(ref initialChunkMeshBuildStartTicks) >= 0 && Volatile.Read(ref initialChunkMeshBuildMilliseconds) >= 0 && Volatile.Read(ref initialChunkMeshBuildCompleteTicks) >= 0 && Volatile.Read(ref buildTicks) >= 0 && Volatile.Read(ref generationToRenderTicks) >= 0 && Volatile.Read(ref generationToRenderCompleteTicks) >= 0;
 
         public static void Begin(string gameName, int worldSeed, bool openGlCallsAllowed)
         {
@@ -52,22 +53,22 @@ namespace MVoxelEngine1.Infrastructure.Diagnostics
             {
                 game = gameName;
                 seed = worldSeed;
-                gameLoadTicks = 0;
-                seedAcceptedTicks = 0;
-                initialGenerationStartTicks = 0;
+                gameLoadTicks = UnrecordedTicks;
+                seedAcceptedTicks = UnrecordedTicks;
+                initialGenerationStartTicks = UnrecordedTicks;
                 initialGenerationStartTimestamp = 0;
                 initialChunkMeshBuildStartTimestamp = 0;
                 initialGenerationMilliseconds = UnrecordedMilliseconds;
-                initialGenerationCompleteTicks = 0;
-                initialChunkMeshBuildStartTicks = 0;
+                initialGenerationCompleteTicks = UnrecordedTicks;
+                initialChunkMeshBuildStartTicks = UnrecordedTicks;
                 initialChunkMeshBuildMilliseconds = UnrecordedMilliseconds;
-                initialChunkMeshBuildCompleteTicks = 0;
-                buildTicks = 0;
-                renderTicks = 0;
-                cameraAppearanceTicks = 0;
-                gpuStreamingStartTicks = 0;
-                generationToRenderTicks = 0;
-                generationToRenderCompleteTicks = 0;
+                initialChunkMeshBuildCompleteTicks = UnrecordedTicks;
+                buildTicks = UnrecordedTicks;
+                renderTicks = UnrecordedTicks;
+                cameraAppearanceTicks = UnrecordedTicks;
+                gpuStreamingStartTicks = UnrecordedTicks;
+                generationToRenderTicks = UnrecordedTicks;
+                generationToRenderCompleteTicks = UnrecordedTicks;
                 windowConstructionCount = 0;
                 actualGpuUploadCount = 0;
                 StartupPerformanceRecorder.openGlCallsAllowed = openGlCallsAllowed ? 1 : 0;
@@ -83,8 +84,8 @@ namespace MVoxelEngine1.Infrastructure.Diagnostics
             Stopwatch? activeTimer = Volatile.Read(ref timer);
             if (activeTimer is null)
                 return;
-            long elapsedTicks = Math.Max(1, activeTimer.Elapsed.Ticks);
-            if (Interlocked.CompareExchange(ref seedAcceptedTicks, elapsedTicks, 0) != 0)
+            long elapsedTicks = activeTimer.Elapsed.Ticks;
+            if (Interlocked.CompareExchange(ref seedAcceptedTicks, elapsedTicks, UnrecordedTicks) != UnrecordedTicks)
             {
                 throw new InvalidOperationException("The benchmark seed was already accepted.");
             }
@@ -124,16 +125,16 @@ namespace MVoxelEngine1.Infrastructure.Diagnostics
                 return null;
             lock (Sync)
             {
-                if (generationToRenderCompleteTicks > 0)
+                if (generationToRenderCompleteTicks >= 0)
                     return null;
                 long acceptedTicks = Volatile.Read(ref seedAcceptedTicks);
-                if (acceptedTicks <= 0)
+                if (acceptedTicks < 0)
                 {
                     throw new InvalidOperationException("The benchmark seed was not accepted.");
                 }
 
-                long completeTicks = Math.Max(1, activeTimer.Elapsed.Ticks);
-                long durationTicks = Math.Max(1, completeTicks - acceptedTicks);
+                long completeTicks = activeTimer.Elapsed.Ticks;
+                long durationTicks = completeTicks - acceptedTicks;
                 Volatile.Write(ref generationToRenderTicks, durationTicks);
                 Volatile.Write(ref generationToRenderCompleteTicks, completeTicks);
                 return ToMilliseconds(durationTicks);
@@ -275,16 +276,15 @@ namespace MVoxelEngine1.Infrastructure.Diagnostics
             Stopwatch? activeTimer = Volatile.Read(ref timer);
             if (activeTimer is null)
                 return;
-            long elapsedTicks = Math.Max(1, activeTimer.Elapsed.Ticks);
-            Interlocked.CompareExchange(ref destination, elapsedTicks, 0);
+            long elapsedTicks = activeTimer.Elapsed.Ticks;
+            Interlocked.CompareExchange(ref destination, elapsedTicks, UnrecordedTicks);
         }
 
         private static void RecordDuration(ref long destination, TimeSpan duration)
         {
             if (!IsRunning)
                 return;
-            long durationTicks = Math.Max(1, duration.Ticks);
-            Interlocked.CompareExchange(ref destination, durationTicks, 0);
+            Interlocked.CompareExchange(ref destination, duration.Ticks, UnrecordedTicks);
         }
 
         public static StartupBenchmarkParameters CaptureParameters()
