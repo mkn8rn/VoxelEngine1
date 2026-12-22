@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Globalization;
 using System.Runtime.InteropServices;
 using MVoxelEngine1.Infrastructure.Models.Generation;
 
@@ -47,6 +48,21 @@ internal static class NativeSaveFormat
     internal static ReadOnlySpan<byte> QuadMagic => "MVQH"u8;
     internal static ReadOnlySpan<byte> ChunkMagic => "MVCH"u8;
     internal static ReadOnlySpan<byte> FooterMagic => "CMD"u8;
+
+    internal static string QuadFileName(int batchX, int batchZ) => $"quad{batchX}x{batchZ}.bin";
+
+    internal static bool TryReadQuadFileName(string fileName, out int batchX, out int batchZ)
+    {
+        batchX = 0;
+        batchZ = 0;
+        if (!fileName.StartsWith("quad", StringComparison.OrdinalIgnoreCase) || !fileName.EndsWith(".bin", StringComparison.OrdinalIgnoreCase))
+            return false;
+        ReadOnlySpan<char> position = fileName.AsSpan()["quad".Length..^".bin".Length];
+        int separator = position.IndexOfAny('x', 'X');
+        return separator >= 0 &&
+            int.TryParse(position[..separator], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out batchX) &&
+            int.TryParse(position[(separator + 1)..], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out batchZ);
+    }
 
     internal static int PackedWordCount(int bitsPerIndex) => checked((VoxelSection.VoxelCount * bitsPerIndex + 31) / 32);
 

@@ -512,6 +512,30 @@ public sealed class NativeWorldSaveImportTests
     }
 
     [Fact]
+    public void ARenamedQuadFileIsRefusedUntilItHasItsOwnNameAgain()
+    {
+        LoadDefaultGame();
+        GameSettings settings = CreateSettings(chunkSize: 16, lod1Radius: 0);
+        using var workspace = new SaveWorkspace();
+        WriteQuads(workspace.QuadsDirectory,
+            [new ChunkFixture(0, 0, 0, [SectionFixture.Uniform(SoilId)])], 1, 1, 1);
+        string original = Path.Combine(workspace.QuadsDirectory, "quad0x0.bin");
+        string renamed = Path.Combine(workspace.QuadsDirectory, "quad1x0.bin");
+        byte[] bytes = File.ReadAllBytes(original);
+        File.Move(original, renamed);
+
+        InvalidDataException failure = Assert.Throws<InvalidDataException>(() => NativeWorldSaveImportPlan.Create(workspace.QuadsDirectory, settings));
+        Assert.Contains(Path.GetFullPath(renamed), failure.Message, StringComparison.Ordinal);
+        Assert.Contains("(1,0)", failure.Message, StringComparison.Ordinal);
+        Assert.Contains("(0,0)", failure.Message, StringComparison.Ordinal);
+        Assert.Contains("quad0x0.bin", failure.Message, StringComparison.Ordinal);
+        Assert.Equal(bytes, File.ReadAllBytes(renamed));
+
+        File.Move(renamed, original);
+        Assert.Equal(1, NativeWorldSaveImportPlan.Create(workspace.QuadsDirectory, settings).ChunkCount);
+    }
+
+    [Fact]
     public void TrailingSectionPayloadFailsDuringThePlanningPass()
     {
         LoadDefaultGame();

@@ -189,6 +189,7 @@ internal sealed partial class NativeWorldSaveImportPlan
     }
 
     private static void ScanFile(
+        string path,
         Stream stream,
         int sectionCountX,
         int sectionCountY,
@@ -208,6 +209,7 @@ internal sealed partial class NativeWorldSaveImportPlan
             reader,
             out batchX,
             out batchZ);
+        RequireExportedName(path, batchX, batchZ);
         for (int index = 0; index < chunkCount; index++)
         {
             long payloadOffset = checked(stream.Position + NativeSaveFormat.ChunkRecordHeaderSize);
@@ -248,6 +250,20 @@ internal sealed partial class NativeWorldSaveImportPlan
             throw new InvalidDataException(
                 "The saved quad has data after its declared chunk records.");
         }
+    }
+
+    // The exporter looks a quad up by name, so another name would leave two files for one position.
+    private static void RequireExportedName(string path, int batchX, int batchZ)
+    {
+        string fileName = Path.GetFileName(path);
+        string expectedName = NativeSaveFormat.QuadFileName(batchX, batchZ);
+        if (string.Equals(fileName, expectedName, StringComparison.OrdinalIgnoreCase))
+            return;
+        string namedPosition = NativeSaveFormat.TryReadQuadFileName(fileName, out int namedX, out int namedZ)
+            ? $"its name holds position ({namedX},{namedZ})"
+            : "its name holds no readable position";
+        throw new InvalidDataException(
+            $"The saved quad file '{Path.GetFullPath(path)}' is misnamed: {namedPosition}, but the file holds position ({batchX},{batchZ}) and must be named {expectedName}.");
     }
 
     private void ImportFile(
@@ -943,6 +959,7 @@ internal sealed partial class NativeWorldSaveImportPlan
             string path = paths[index];
             using var stream = OpenRead(path);
             ScanFile(
+                path,
                 stream,
                 preparedSectionCountX,
                 preparedSectionCountY,

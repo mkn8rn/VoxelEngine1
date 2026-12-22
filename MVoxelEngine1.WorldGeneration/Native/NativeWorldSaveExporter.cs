@@ -97,7 +97,7 @@ internal sealed class NativeWorldSaveExporter
 
         string finalPath = Path.Combine(
             quadsDirectory,
-            $"quad{batchX}x{batchZ}.bin");
+            NativeSaveFormat.QuadFileName(batchX, batchZ));
         string temporaryPath = Path.Combine(
             quadsDirectory,
             $".{Path.GetFileName(finalPath)}.{Path.GetRandomFileName()}.tmp");
