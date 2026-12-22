@@ -530,14 +530,14 @@ public sealed class NativeWorldTests
         using NativeGtrtPipeline pipeline = NativeGtrtPipeline.Create(atlas, settings, 1, 1);
         using NativeWorld world = NativeWorld.CreateForTesting(pipeline, seed: 123456, factory.Create, workspace.QuadsDirectory);
         Assert.True(world.SetBlock(0, 0, 0, CustomTransparentBlockId));
-        var fault = new InvalidDataException("Injected generation fault.");
+        var fault = new InvalidDataException("Injected mesh fault.");
         pipeline.BeforeWorkForTesting = generation =>
         {
-            if (generation)
+            if (!generation)
                 throw fault;
         };
         Assert.Throws<InvalidOperationException>(() => world.PlayerChunkPosition = (1, 0, 0));
-        // The faulted pool refuses the second move before a run starts.
+        // The generation worker still leads the second move, and the pool refuses its run before it starts.
         Assert.Throws<InvalidOperationException>(() => world.PlayerChunkPosition = (1, 0, 0));
 
         world.Dispose();

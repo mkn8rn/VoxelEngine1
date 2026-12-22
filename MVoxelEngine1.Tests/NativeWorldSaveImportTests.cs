@@ -556,9 +556,7 @@ public sealed class NativeWorldSaveImportTests
             System.Globalization.CultureInfo.CurrentCulture = previous;
         }
 
-#pragma warning disable HLQ005 // Exactly one match is a correctness invariant; accepting the first of several matches would weaken this validation.
-        string path = Directory.GetFiles(workspace.QuadsDirectory).Single();
-#pragma warning restore HLQ005
+        string path = Assert.Single(Directory.GetFiles(workspace.QuadsDirectory));
         Assert.Equal("quad-1x0.bin", Path.GetFileName(path));
     }
 
