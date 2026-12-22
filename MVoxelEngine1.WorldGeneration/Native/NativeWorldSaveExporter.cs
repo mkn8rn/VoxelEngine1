@@ -1,6 +1,7 @@
 using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 using System.Buffers.Binary;
+using MVoxelEngine1.Graphics.Models;
 using MVoxelEngine1.Infrastructure.Models.Generation;
 using MVoxelEngine1.Infrastructure.Models.Terrain;
 using MVoxelEngine1.WorldGeneration.Terrain;
@@ -59,7 +60,7 @@ internal sealed class NativeWorldSaveExporter
                 "The native world save directory is not set.");
         var view = new NativeGtrtSessionView(owner.AsSpan());
         ref NativeGtrtSessionState state = ref view.State;
-        if (state.PublicationState != 1 ||
+        if (state.PublicationState != NativeGtrtSessionState.Published ||
             state.FailureCode != 0 ||
             Volatile.Read(ref state.ClaimedGenerationCount) != 0 ||
             Volatile.Read(ref state.ClaimedMeshCount) != 0 ||
@@ -537,9 +538,9 @@ internal sealed class NativeWorldSaveExporter
         scoped ref NativeGtrtSessionView view,
         byte direction) => direction switch
     {
-        0 or 1 => checked(view.ChunkSizeY * view.ChunkSizeZ),
-        2 or 3 => checked(view.ChunkSizeX * view.ChunkSizeZ),
-        4 or 5 => checked(view.ChunkSizeX * view.ChunkSizeY),
+        (byte)Faces.LEFT or (byte)Faces.RIGHT => checked(view.ChunkSizeY * view.ChunkSizeZ),
+        (byte)Faces.BOTTOM or (byte)Faces.TOP => checked(view.ChunkSizeX * view.ChunkSizeZ),
+        (byte)Faces.BACK or (byte)Faces.FRONT => checked(view.ChunkSizeX * view.ChunkSizeY),
         _ => throw new ArgumentOutOfRangeException(nameof(direction))
     };
 
@@ -554,22 +555,22 @@ internal sealed class NativeWorldSaveExporter
         int z;
         switch (direction)
         {
-            case 0:
-            case 1:
-                x = direction == 0 ? 0 : view.ChunkSizeX - 1;
+            case (byte)Faces.LEFT:
+            case (byte)Faces.RIGHT:
+                x = direction == (byte)Faces.LEFT ? 0 : view.ChunkSizeX - 1;
                 y = cellIndex % view.ChunkSizeY;
                 z = cellIndex / view.ChunkSizeY;
                 break;
-            case 2:
-            case 3:
+            case (byte)Faces.BOTTOM:
+            case (byte)Faces.TOP:
                 x = cellIndex / view.ChunkSizeZ;
-                y = direction == 2 ? 0 : view.ChunkSizeY - 1;
+                y = direction == (byte)Faces.BOTTOM ? 0 : view.ChunkSizeY - 1;
                 z = cellIndex % view.ChunkSizeZ;
                 break;
             default:
                 x = cellIndex / view.ChunkSizeY;
                 y = cellIndex % view.ChunkSizeY;
-                z = direction == 4 ? 0 : view.ChunkSizeZ - 1;
+                z = direction == (byte)Faces.BACK ? 0 : view.ChunkSizeZ - 1;
                 break;
         }
 

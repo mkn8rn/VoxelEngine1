@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using MVoxelEngine1.Graphics.Models;
 using MVoxelEngine1.Infrastructure.Models.Generation;
 
 namespace MVoxelEngine1.WorldGeneration.Native;
@@ -67,8 +68,8 @@ internal ref struct NativeGeneratedFaceWriter
         currentOpaque = opaque;
         NativeBlockDescriptor descriptor = material switch
         {
-            0 => materials.Stone,
-            1 => materials.Soil,
+            NativeTerrainMaterialSet.StoneIndex => materials.Stone,
+            NativeTerrainMaterialSet.SoilIndex => materials.Soil,
             _ => materials.Water
         };
         currentBottomTile = (uint)descriptor.BottomTile << 16;
@@ -90,13 +91,13 @@ internal ref struct NativeGeneratedFaceWriter
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal void EmitClippedProfileRectangle(byte direction, int x, int y, int z, int extentU, int extentV)
     {
-        if (!Valid || (definedMaterials & (1u << currentMaterial)) == 0 || direction is not (2 or 3))
+        if (!Valid || (definedMaterials & (1u << currentMaterial)) == 0 || direction is not ((byte)Faces.BOTTOM or (byte)Faces.TOP))
         {
             Valid = false;
             return;
         }
         uint position = (uint)x | ((uint)y << 8) | ((uint)z << 16) | ((uint)direction << 24);
-        uint tile = direction == 2 ? currentBottomTile : currentTopTile;
+        uint tile = direction == (byte)Faces.BOTTOM ? currentBottomTile : currentTopTile;
         uint attributes = (uint)(extentU - 1) | ((uint)(extentV - 1) << 8) | tile;
         WriteRectangleWords(currentOpaque, position, attributes, extentU * extentV);
     }
@@ -116,9 +117,9 @@ internal ref struct NativeGeneratedFaceWriter
 
         NativeBlockDescriptor descriptor = material switch
         {
-            0 => materials.Stone,
-            1 => materials.Soil,
-            2 => materials.Water,
+            NativeTerrainMaterialSet.StoneIndex => materials.Stone,
+            NativeTerrainMaterialSet.SoilIndex => materials.Soil,
+            NativeTerrainMaterialSet.WaterIndex => materials.Water,
             _ => default
         };
         if (clippedProfile)

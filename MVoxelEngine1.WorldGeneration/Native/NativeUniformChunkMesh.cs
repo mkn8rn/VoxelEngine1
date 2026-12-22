@@ -20,14 +20,14 @@ internal static class NativeUniformChunkMesh
             return false;
         NativeColumnRecord column = session.Columns[index];
         if (column.State != NativeColumnState.Generated || column.GenerationEpoch != session.State.SessionEpoch ||
-            column.SummaryComputed == 0 || column.ReplacementMode == 2)
+            column.SummaryComputed == 0 || column.ReplacementMode == NativeReplacementMode.PerBlock)
             return false;
         NativeColumnSummary summary = session.ColumnSummaries[index];
         int bottom = checked(chunkY * session.ChunkSizeY);
         int top = checked(bottom + session.ChunkSizeY - 1);
         if (summary.HasMaterial == 0 || top < summary.MinimumMaterialStart || bottom > summary.MaximumMaterialEnd)
             return true;
-        NativeTerrainMaterialSet materials = column.ReplacementMode == 1 ? column.ResolvedMaterials : session.Materials;
+        NativeTerrainMaterialSet materials = column.ReplacementMode == NativeReplacementMode.WholeColumn ? column.ResolvedMaterials : session.Materials;
         if (summary.AllColumnsHaveStone != 0 && bottom >= summary.StoneStartMaximum && top <= summary.StoneEndMinimum)
             blockId = materials.Stone.Id;
         else if (summary.AllColumnsHaveSoil != 0 && bottom >= summary.SoilStartMaximum && top <= summary.SoilEndMinimum)

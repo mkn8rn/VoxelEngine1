@@ -414,7 +414,7 @@ internal static class NativeMaterializedTerrain
 
         ref NativeGtrtSessionState state = ref session.State;
         int existing = session.FindMaterializedChunkIndex(chunkX, chunkY, chunkZ);
-        if (existing >= 0 && session.MaterializedChunks[existing].State != 2)
+        if (existing >= 0 && session.MaterializedChunks[existing].State != DeferredRecord)
         {
             session.Fail(NativeGtrtFailureCode.InvalidMaterializedTerrain);
             return false;
@@ -602,15 +602,15 @@ internal static class NativeMaterializedTerrain
     private static bool CanWrite(scoped ref NativeGtrtSessionView session)
     {
         ref NativeGtrtSessionState state = ref session.State;
-        return state.PublicationState == 1 && Volatile.Read(ref state.ClaimedGenerationCount) == 0 && Volatile.Read(ref state.ClaimedMeshCount) == 0 && Volatile.Read(ref state.PacketConsumerCount) == 0 && Volatile.Read(ref state.DisposalState) == 0;
+        return state.PublicationState == NativeGtrtSessionState.Published && Volatile.Read(ref state.ClaimedGenerationCount) == 0 && Volatile.Read(ref state.ClaimedMeshCount) == 0 && Volatile.Read(ref state.PacketConsumerCount) == 0 && Volatile.Read(ref state.DisposalState) == 0;
     }
 
     private static bool CanImport(scoped ref NativeGtrtSessionView session)
     {
         ref NativeGtrtSessionState state = ref session.State;
-        if (state.PublicationState is not (0 or 1) || state.TransactionOpen != 0)
+        if (state.PublicationState is not (NativeGtrtSessionState.Unpublished or NativeGtrtSessionState.Published) || state.TransactionOpen != 0)
             return false;
-        if (state.PublicationState == 1 && (state.RemainingColumns != 0 || state.RemainingChunks != 0 || state.ReadyPacketCount != 0))
+        if (state.PublicationState == NativeGtrtSessionState.Published && (state.RemainingColumns != 0 || state.RemainingChunks != 0 || state.ReadyPacketCount != 0))
             return false;
         return state.FailureCode == 0 && Volatile.Read(ref state.ClaimedGenerationCount) == 0 && Volatile.Read(ref state.ClaimedMeshCount) == 0 && Volatile.Read(ref state.PacketConsumerCount) == 0 && Volatile.Read(ref state.DisposalState) == 0;
     }

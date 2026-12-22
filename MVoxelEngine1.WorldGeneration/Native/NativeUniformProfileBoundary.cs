@@ -17,7 +17,7 @@ internal static class NativeUniformProfileBoundary
         if (!TryGetProfileColumn(ref session, neighborX, neighborY, neighborZ, out int columnIndex))
             return false;
         NativeColumnRecord column = session.Columns[columnIndex];
-        NativeTerrainMaterialSet materials = column.ReplacementMode == 1 ? column.ResolvedMaterials : session.Materials;
+        NativeTerrainMaterialSet materials = column.ReplacementMode == NativeReplacementMode.WholeColumn ? column.ResolvedMaterials : session.Materials;
         if (!session.TryGetBlockDescriptor(materials.Stone.Id, out NativeBlockDescriptor stone) ||
             !session.TryGetBlockDescriptor(materials.Soil.Id, out NativeBlockDescriptor soil) ||
             !session.TryGetBlockDescriptor(materials.Water.Id, out NativeBlockDescriptor water))
@@ -53,7 +53,7 @@ internal static class NativeUniformProfileBoundary
             return false;
         NativeColumnRecord column = session.Columns[columnIndex];
         if (column.State != NativeColumnState.Generated || column.GenerationEpoch != session.State.SessionEpoch ||
-            column.ReplacementMode == 2)
+            column.ReplacementMode == NativeReplacementMode.PerBlock)
             return false;
         int chunkIndex = session.GetChunkIndex(x, y, z);
         if (chunkIndex >= 0)

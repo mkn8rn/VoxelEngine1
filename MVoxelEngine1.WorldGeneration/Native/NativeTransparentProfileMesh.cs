@@ -37,11 +37,11 @@ internal static class NativeTransparentProfileMesh
         byte secondDirection, int secondX, int secondZ, scoped ref NativeGeneratedFaceWriter writer)
     {
         EmitDifferences(first.StoneStart, first.StoneEnd, second.StoneStart, second.StoneEnd,
-            0, chunkStart, chunkEnd, firstDirection, firstX, firstZ, secondDirection, secondX, secondZ, ref writer);
+            NativeTerrainMaterialSet.StoneIndex, chunkStart, chunkEnd, firstDirection, firstX, firstZ, secondDirection, secondX, secondZ, ref writer);
         EmitDifferences(first.SoilStart, first.SoilEnd, second.SoilStart, second.SoilEnd,
-            1, chunkStart, chunkEnd, firstDirection, firstX, firstZ, secondDirection, secondX, secondZ, ref writer);
+            NativeTerrainMaterialSet.SoilIndex, chunkStart, chunkEnd, firstDirection, firstX, firstZ, secondDirection, secondX, secondZ, ref writer);
         EmitDifferences(first.WaterStart, first.WaterEnd, second.WaterStart, second.WaterEnd,
-            2, chunkStart, chunkEnd, firstDirection, firstX, firstZ, secondDirection, secondX, secondZ, ref writer);
+            NativeTerrainMaterialSet.WaterIndex, chunkStart, chunkEnd, firstDirection, firstX, firstZ, secondDirection, secondX, secondZ, ref writer);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

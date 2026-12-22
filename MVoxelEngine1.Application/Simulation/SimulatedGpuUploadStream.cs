@@ -3,6 +3,7 @@ using System.Buffers;
 using System.Threading.Channels;
 using System.Runtime.ExceptionServices;
 using MVoxelEngine1.Application.Gameplay;
+using MVoxelEngine1.Graphics.Models;
 using MVoxelEngine1.Graphics.Terrain;
 using MVoxelEngine1.Graphics.Textures;
 using MVoxelEngine1.Infrastructure.Loaders;
@@ -814,21 +815,21 @@ namespace MVoxelEngine1.Application.Simulation
 
         private static (int dx, int dy, int dz) GetFaceNormal(byte direction) => direction switch
         {
-            0 => (-1, 0, 0),
-            1 => (1, 0, 0),
-            2 => (0, -1, 0),
-            3 => (0, 1, 0),
-            4 => (0, 0, -1),
-            5 => (0, 0, 1),
+            (byte)Faces.LEFT => (-1, 0, 0),
+            (byte)Faces.RIGHT => (1, 0, 0),
+            (byte)Faces.BOTTOM => (0, -1, 0),
+            (byte)Faces.TOP => (0, 1, 0),
+            (byte)Faces.BACK => (0, 0, -1),
+            (byte)Faces.FRONT => (0, 0, 1),
             _ => throw new InvalidDataException($"Face direction {direction} is invalid.")};
         private static string GetFaceName(byte direction) => direction switch
         {
-            0 => "LEFT",
-            1 => "RIGHT",
-            2 => "BOTTOM",
-            3 => "TOP",
-            4 => "BACK",
-            5 => "FRONT",
+            (byte)Faces.LEFT => "LEFT",
+            (byte)Faces.RIGHT => "RIGHT",
+            (byte)Faces.BOTTOM => "BOTTOM",
+            (byte)Faces.TOP => "TOP",
+            (byte)Faces.BACK => "BACK",
+            (byte)Faces.FRONT => "FRONT",
             _ => throw new InvalidDataException($"Face direction {direction} is invalid.")};
 
         private void CompleteWriteSessionHeaderPhase(string inputScript, int frameRate, global::MVoxelEngine1.Graphics.Textures.BlockTextureAtlas textureAtlas)

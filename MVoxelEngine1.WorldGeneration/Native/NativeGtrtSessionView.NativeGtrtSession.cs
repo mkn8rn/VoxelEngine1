@@ -511,9 +511,9 @@ internal readonly ref partial struct NativeGtrtSessionView
     {
         ref NativeGtrtSessionState state = ref State;
         int publicationState = Volatile.Read(ref state.PublicationState);
-        if (publicationState == 0)
+        if (publicationState == NativeGtrtSessionState.Unpublished)
         {
-            if (Interlocked.CompareExchange(ref state.PublicationState, -1, 0) != 0)
+            if (Interlocked.CompareExchange(ref state.PublicationState, -1, NativeGtrtSessionState.Unpublished) != NativeGtrtSessionState.Unpublished)
             {
                 return false;
             }
@@ -531,11 +531,11 @@ internal readonly ref partial struct NativeGtrtSessionView
                 state.SessionEpoch = 1;
             }
 
-            Volatile.Write(ref state.PublicationState, 1);
+            Volatile.Write(ref state.PublicationState, NativeGtrtSessionState.Published);
             return true;
         }
 
-        if (publicationState != 1 || state.Seed != seed || Volatile.Read(ref state.ClaimedGenerationCount) != 0 || Volatile.Read(ref state.ClaimedMeshCount) != 0 || Volatile.Read(ref state.PacketConsumerCount) != 0 || Volatile.Read(ref state.ReadyPacketCount) != 0 || Volatile.Read(ref state.DisposalState) != 0 || state.TransactionOpen != 0)
+        if (publicationState != NativeGtrtSessionState.Published || state.Seed != seed || Volatile.Read(ref state.ClaimedGenerationCount) != 0 || Volatile.Read(ref state.ClaimedMeshCount) != 0 || Volatile.Read(ref state.PacketConsumerCount) != 0 || Volatile.Read(ref state.ReadyPacketCount) != 0 || Volatile.Read(ref state.DisposalState) != 0 || state.TransactionOpen != 0)
         {
             Fail(NativeGtrtFailureCode.InvalidSessionReset);
             return false;

@@ -10,6 +10,9 @@ namespace MVoxelEngine1.WorldGeneration.Native;
 [StructLayout(LayoutKind.Sequential, Pack = 8)]
 internal struct NativeGtrtSessionState
 {
+    internal const int Unpublished = 0;
+    internal const int Published = 1;
+
     internal long Seed;
     internal int SessionEpoch;
     internal int PublicationState;

@@ -1,7 +1,12 @@
+using MVoxelEngine1.Graphics.Models;
+
 namespace MVoxelEngine1.WorldGeneration.Native;
 
 internal static class NativeVoxelMesh
 {
+    private const int AxisX = 0;
+    private const int AxisY = 1;
+
     internal static bool TryEmit(
         scoped ref NativeGtrtSessionView session,
         int chunkIndex,
@@ -265,14 +270,14 @@ internal static class NativeVoxelMesh
     {
         switch (axis)
         {
-            case 0:
+            case AxisX:
                 normalSize = session.ChunkSizeX;
                 uSize = session.ChunkSizeZ;
                 vSize = session.ChunkSizeY;
                 negativeDirection = 0;
                 positiveDirection = 1;
                 return;
-            case 1:
+            case AxisY:
                 normalSize = session.ChunkSizeY;
                 uSize = session.ChunkSizeX;
                 vSize = session.ChunkSizeZ;
@@ -303,7 +308,7 @@ internal static class NativeVoxelMesh
     {
         switch (axis)
         {
-            case 0:
+            case AxisX:
                 lowerX = boundary - 1;
                 lowerY = v;
                 lowerZ = u;
@@ -311,7 +316,7 @@ internal static class NativeVoxelMesh
                 upperY = v;
                 upperZ = u;
                 return;
-            case 1:
+            case AxisY:
                 lowerX = u;
                 lowerY = boundary - 1;
                 lowerZ = v;
@@ -343,27 +348,27 @@ internal static class NativeVoxelMesh
     {
         switch (direction)
         {
-            case 0:
+            case (byte)Faces.LEFT:
                 x = normalCoordinate;
                 y = v;
                 z = u;
                 return;
-            case 1:
+            case (byte)Faces.RIGHT:
                 x = normalCoordinate;
                 y = v;
                 z = u + extentU - 1;
                 return;
-            case 2:
+            case (byte)Faces.BOTTOM:
                 x = u;
                 y = normalCoordinate;
                 z = v;
                 return;
-            case 3:
+            case (byte)Faces.TOP:
                 x = u;
                 y = normalCoordinate;
                 z = v + extentV - 1;
                 return;
-            case 4:
+            case (byte)Faces.BACK:
                 x = u + extentU - 1;
                 y = v;
                 z = normalCoordinate;

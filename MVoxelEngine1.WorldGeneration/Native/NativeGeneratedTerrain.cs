@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using MVoxelEngine1.Graphics.Models;
 using MVoxelEngine1.Infrastructure.Models.Generation;
 using MVoxelEngine1.Infrastructure.Models.Terrain;
 
@@ -9,7 +10,7 @@ internal static class NativeGeneratedTerrain
     internal static NativeTerrainMaterialSet GetMaterials(scoped ref NativeGtrtSessionView session, int chunkIndex)
     {
         NativeColumnRecord column = session.Columns[session.Chunks[chunkIndex].ColumnIndex];
-        return column.ReplacementMode == 1 ? column.ResolvedMaterials : session.Materials;
+        return column.ReplacementMode == NativeReplacementMode.WholeColumn ? column.ResolvedMaterials : session.Materials;
     }
 
     internal static bool TryGetBlock(scoped ref NativeGtrtSessionView session, int chunkIndex, int localX, int localY, int localZ, out ushort blockId)
@@ -79,9 +80,9 @@ internal static class NativeGeneratedTerrain
         int profileIndex = checked(column.ProfileOffset + localX * session.ChunkSizeZ + localZ);
         BlockColumnProfile profile = session.Profiles[profileIndex];
         int worldY = unchecked(chunkY * session.ChunkSizeY + localY);
-        NativeTerrainMaterialSet materials = column.ReplacementMode == 1 ? column.ResolvedMaterials : session.Materials;
+        NativeTerrainMaterialSet materials = column.ReplacementMode == NativeReplacementMode.WholeColumn ? column.ResolvedMaterials : session.Materials;
         blockId = materials.GetBlockWorld(in profile, worldY);
-        if (column.ReplacementMode == 2)
+        if (column.ReplacementMode == NativeReplacementMode.PerBlock)
         {
             var game = session.GameSnapshot;
             blockId = NativeReplacementRules.Apply(ref game, in game.Biomes[column.BiomeIndex], blockId, worldY, Math.Max(profile.StoneEnd, profile.SoilEnd));
@@ -147,22 +148,22 @@ internal static class NativeGeneratedTerrain
         int neighborZ = localZ;
         switch (direction)
         {
-            case 0:
+            case (byte)Faces.LEFT:
                 neighborX--;
                 break;
-            case 1:
+            case (byte)Faces.RIGHT:
                 neighborX++;
                 break;
-            case 2:
+            case (byte)Faces.BOTTOM:
                 neighborY--;
                 break;
-            case 3:
+            case (byte)Faces.TOP:
                 neighborY++;
                 break;
-            case 4:
+            case (byte)Faces.BACK:
                 neighborZ--;
                 break;
-            case 5:
+            case (byte)Faces.FRONT:
                 neighborZ++;
                 break;
             default:

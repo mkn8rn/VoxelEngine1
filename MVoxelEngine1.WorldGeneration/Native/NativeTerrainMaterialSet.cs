@@ -7,6 +7,10 @@ namespace MVoxelEngine1.WorldGeneration.Native;
 [StructLayout(LayoutKind.Sequential, Pack = 1)]
 internal readonly struct NativeTerrainMaterialSet
 {
+    internal const int StoneIndex = 0;
+    internal const int SoilIndex = 1;
+    internal const int WaterIndex = 2;
+
     internal NativeTerrainMaterialSet(NativeBlockDescriptor stone, NativeBlockDescriptor soil, NativeBlockDescriptor water, bool resolved = false)
     {
         if (!resolved)

@@ -45,11 +45,11 @@ internal readonly struct NativeBlockDescriptor
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal ushort GetTile(byte direction) => direction switch
     {
-        0 => LeftTile,
-        1 => RightTile,
-        2 => BottomTile,
-        3 => TopTile,
-        4 => BackTile,
-        5 => FrontTile,
+        (byte)Faces.LEFT => LeftTile,
+        (byte)Faces.RIGHT => RightTile,
+        (byte)Faces.BOTTOM => BottomTile,
+        (byte)Faces.TOP => TopTile,
+        (byte)Faces.BACK => BackTile,
+        (byte)Faces.FRONT => FrontTile,
         _ => throw new ArgumentOutOfRangeException(nameof(direction))};
 }

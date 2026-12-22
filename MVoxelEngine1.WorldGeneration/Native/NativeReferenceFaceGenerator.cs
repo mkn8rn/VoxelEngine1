@@ -1,3 +1,4 @@
+using MVoxelEngine1.Graphics.Models;
 using MVoxelEngine1.Infrastructure.Models.Generation;
 using MVoxelEngine1.Infrastructure.Models.Generation.Biomes;
 using MVoxelEngine1.Infrastructure.Models.Terrain;
@@ -45,12 +46,12 @@ internal sealed class NativeReferenceFaceGenerator
 
     internal static (int X, int Y, int Z) Normal(byte direction) => direction switch
     {
-        0 => (-1, 0, 0),
-        1 => (1, 0, 0),
-        2 => (0, -1, 0),
-        3 => (0, 1, 0),
-        4 => (0, 0, -1),
-        5 => (0, 0, 1),
+        (byte)Faces.LEFT => (-1, 0, 0),
+        (byte)Faces.RIGHT => (1, 0, 0),
+        (byte)Faces.BOTTOM => (0, -1, 0),
+        (byte)Faces.TOP => (0, 1, 0),
+        (byte)Faces.BACK => (0, 0, -1),
+        (byte)Faces.FRONT => (0, 0, 1),
         _ => throw new ArgumentOutOfRangeException(nameof(direction))
     };
 
@@ -104,15 +105,15 @@ internal sealed class NativeReferenceFaceGenerator
                         chunk.ChunkZ + nz, out ushort neighbor) &&
                     !Visible(uniform, neighbor))
                     continue;
-                int width = direction < 2 ? view.ChunkSizeZ : view.ChunkSizeX;
-                int height = direction is 2 or 3 ? view.ChunkSizeZ : view.ChunkSizeY;
+                int width = direction < (byte)Faces.BOTTOM ? view.ChunkSizeZ : view.ChunkSizeX;
+                int height = direction is (byte)Faces.BOTTOM or (byte)Faces.TOP ? view.ChunkSizeZ : view.ChunkSizeY;
                 for (int u = 0; u < width; u++)
                 for (int v = 0; v < height; v++)
                 {
-                    int x = direction switch { 0 => 0, 1 => view.ChunkSizeX - 1, _ => u };
-                    int y = direction switch { 2 => 0, 3 => view.ChunkSizeY - 1, _ => v };
-                    int z = direction switch { 4 => 0, 5 => view.ChunkSizeZ - 1,
-                        0 or 1 => u, _ => v };
+                    int x = direction switch { (byte)Faces.LEFT => 0, (byte)Faces.RIGHT => view.ChunkSizeX - 1, _ => u };
+                    int y = direction switch { (byte)Faces.BOTTOM => 0, (byte)Faces.TOP => view.ChunkSizeY - 1, _ => v };
+                    int z = direction switch { (byte)Faces.BACK => 0, (byte)Faces.FRONT => view.ChunkSizeZ - 1,
+                        (byte)Faces.LEFT or (byte)Faces.RIGHT => u, _ => v };
                     Emit(ref view, index, x, y, z, direction, uniform, faces);
                 }
             }

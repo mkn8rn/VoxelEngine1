@@ -43,22 +43,22 @@ internal static class NativeReplacementRules
     {
         resolved = source;
         if (biome.ReplacementRuleCount == 0)
-            return 0;
+            return NativeReplacementMode.None;
         foreach (ref readonly NativeReplacementRule rule in game.ReplacementRules.Slice(
                      biome.ReplacementRuleOffset, biome.ReplacementRuleCount))
         {
             if (rule.MinY != int.MinValue || rule.MaxY != int.MaxValue ||
                 rule.RelativeMinDepth != int.MinValue || rule.RelativeMaxDepth != int.MaxValue)
-                return 2;
+                return NativeReplacementMode.PerBlock;
         }
         if (Apply(ref game, in biome, 0, 0, 0) != 0)
-            return 2;
+            return NativeReplacementMode.PerBlock;
         resolved = new NativeTerrainMaterialSet(
             game.Blocks[Apply(ref game, in biome, source.Stone.Id, 0, 0)],
             game.Blocks[Apply(ref game, in biome, source.Soil.Id, 0, 0)],
             game.Blocks[Apply(ref game, in biome, source.Water.Id, 0, 0)],
             resolved: true);
-        return 1;
+        return NativeReplacementMode.WholeColumn;
     }
 
     private static bool Contains(ReadOnlySpan<ushort> ids, ushort candidate)

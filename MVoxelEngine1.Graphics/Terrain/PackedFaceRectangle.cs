@@ -1,3 +1,4 @@
+using MVoxelEngine1.Graphics.Models;
 using System.Runtime.CompilerServices;
 
 namespace MVoxelEngine1.Graphics.Terrain
@@ -94,32 +95,32 @@ namespace MVoxelEngine1.Graphics.Terrain
         {
             switch (direction)
             {
-                case 0:
+                case (byte)Faces.LEFT:
                     x = anchorX;
                     y = anchorY + v;
                     z = anchorZ + u;
                     return;
-                case 1:
+                case (byte)Faces.RIGHT:
                     x = anchorX;
                     y = anchorY + v;
                     z = anchorZ - u;
                     return;
-                case 2:
+                case (byte)Faces.BOTTOM:
                     x = anchorX + u;
                     y = anchorY;
                     z = anchorZ + v;
                     return;
-                case 3:
+                case (byte)Faces.TOP:
                     x = anchorX + u;
                     y = anchorY;
                     z = anchorZ - v;
                     return;
-                case 4:
+                case (byte)Faces.BACK:
                     x = anchorX - u;
                     y = anchorY + v;
                     z = anchorZ;
                     return;
-                case 5:
+                case (byte)Faces.FRONT:
                     x = anchorX + u;
                     y = anchorY + v;
                     z = anchorZ;

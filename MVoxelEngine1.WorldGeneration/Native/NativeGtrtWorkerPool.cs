@@ -32,6 +32,10 @@ internal sealed class NativeGtrtWorkerPool : IDisposable
     private int remainingGenerationWorkerCount;
     private int remainingMeshWorkerCount;
     private int remainingWorkerCount;
+    private const int NeverRun = 0;
+    private const int Running = 1;
+    private const int RunFinished = 2;
+    private const int Unusable = 3;
     private int runState;
     private int shutdownRequested;
     private int startupPerformanceEnabled;
@@ -123,9 +127,9 @@ internal sealed class NativeGtrtWorkerPool : IDisposable
         while (true)
         {
             priorState = Volatile.Read(ref runState);
-            if ((priorState != 0 && priorState != 2) || Interlocked.CompareExchange(ref runState, 1, priorState) != priorState)
+            if ((priorState != NeverRun && priorState != RunFinished) || Interlocked.CompareExchange(ref runState, Running, priorState) != priorState)
             {
-                if (priorState == 0 || priorState == 2)
+                if (priorState == NeverRun || priorState == RunFinished)
                     continue;
                 throw new InvalidOperationException("The native GTRT worker pool is not idle.");
             }
@@ -141,9 +145,9 @@ internal sealed class NativeGtrtWorkerPool : IDisposable
     {
         if (Interlocked.Exchange(ref disposed, 1) != 0)
             return;
-        int priorState = Interlocked.Exchange(ref runState, 3);
+        int priorState = Interlocked.Exchange(ref runState, Unusable);
         Volatile.Write(ref shutdownRequested, 1);
-        if (priorState == 1)
+        if (priorState == Running)
             session.RequestCancellation();
         SignalWorkers();
         publicationGate.Set();
@@ -186,7 +190,7 @@ internal sealed class NativeGtrtWorkerPool : IDisposable
 
     private void NotifyStageCompleted(NativeGtrtWorkerKind kind)
     {
-        if (Volatile.Read(ref runState) == 1)
+        if (Volatile.Read(ref runState) == Running)
         {
             if (kind == NativeGtrtWorkerKind.Generation)
             {
@@ -409,7 +413,7 @@ internal sealed class NativeGtrtWorkerPool : IDisposable
             }
         }
 
-        Volatile.Write(ref runState, 2);
+        Volatile.Write(ref runState, RunFinished);
         completionValid = false;
         completionFailure = NativeGtrtFailureCode.None;
         session.Access(validateCompletionAction);
@@ -418,7 +422,7 @@ internal sealed class NativeGtrtWorkerPool : IDisposable
             throw new InvalidOperationException($"Native GTRT work did not complete. " + $"Failure code: {completionFailure}.");
         }
 
-        Volatile.Write(ref runState, 2);
+        Volatile.Write(ref runState, RunFinished);
 
     }
 
@@ -429,7 +433,7 @@ internal sealed class NativeGtrtWorkerPool : IDisposable
         {
             if (worker.Fault is not null)
             {
-                Volatile.Write(ref runState, 3);
+                Volatile.Write(ref runState, Unusable);
                 throw new InvalidOperationException("A native GTRT worker is not available.", worker.Fault);
             }
         }
@@ -439,8 +443,8 @@ internal sealed class NativeGtrtWorkerPool : IDisposable
         generationCompletionGate.Reset();
         completionGate.Reset();
         Volatile.Write(ref startupPerformanceEnabled, 0);
-        activeGenerationWorkerCount = priorState == 0 ? generationWorkerCount : runtimeGenerationWorkerCount;
-        activeMeshWorkerCount = priorState == 0 ? meshWorkerCount : runtimeMeshWorkerCount;
+        activeGenerationWorkerCount = priorState == NeverRun ? generationWorkerCount : runtimeGenerationWorkerCount;
+        activeMeshWorkerCount = priorState == NeverRun ? meshWorkerCount : runtimeMeshWorkerCount;
         remainingWorkerCount = checked(activeGenerationWorkerCount + activeMeshWorkerCount);
         remainingArmWorkerCount = remainingWorkerCount;
         remainingGenerationWorkerCount = activeGenerationWorkerCount;
@@ -454,7 +458,7 @@ internal sealed class NativeGtrtWorkerPool : IDisposable
             if (!armedGate.WaitOne(WorkerStartTimeout))
                 throw new TimeoutException("The native GTRT workers did not arm before seed publication.");
             session.PrepareRun(seed, centerChunkX, centerChunkY, centerChunkZ);
-            if (priorState == 0 && StartupPerformanceRecorder.IsRunning)
+            if (priorState == NeverRun && StartupPerformanceRecorder.IsRunning)
             {
                 Volatile.Write(ref startupPerformanceEnabled, 1);
                 StartupPerformanceRecorder.BeginInitialGeneration();
@@ -465,7 +469,7 @@ internal sealed class NativeGtrtWorkerPool : IDisposable
         catch
         {
             Volatile.Write(ref shutdownRequested, 1);
-            Volatile.Write(ref runState, 3);
+            Volatile.Write(ref runState, Unusable);
             publicationGate.Set();
             generationCompletionGate.Set();
             SignalWorkers();

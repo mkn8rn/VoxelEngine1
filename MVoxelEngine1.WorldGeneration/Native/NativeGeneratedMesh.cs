@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using MVoxelEngine1.Graphics.Models;
 using MVoxelEngine1.Infrastructure.Models.Generation;
 
 namespace MVoxelEngine1.WorldGeneration.Native;
@@ -154,8 +155,8 @@ internal static class NativeGeneratedMesh
                 return false;
             }
 
-            EmitHorizontalRectangles(direction: 2, bottomFaces, session.ChunkSizeX, session.ChunkSizeZ, ref writer);
-            EmitHorizontalRectangles(direction: 3, topFaces, session.ChunkSizeX, session.ChunkSizeZ, ref writer);
+            EmitHorizontalRectangles(direction: (byte)Faces.BOTTOM, bottomFaces, session.ChunkSizeX, session.ChunkSizeZ, ref writer);
+            EmitHorizontalRectangles(direction: (byte)Faces.TOP, topFaces, session.ChunkSizeX, session.ChunkSizeZ, ref writer);
         }
 
         return writer.Valid;
@@ -169,14 +170,14 @@ internal static class NativeGeneratedMesh
         ref readonly NativeColumnSummary summary = ref session.ColumnSummaries[chunk.ColumnIndex];
         int start = material switch
         {
-            0 => summary.StoneStartMinimum,
-            1 => summary.SoilStartMinimum,
+            NativeTerrainMaterialSet.StoneIndex => summary.StoneStartMinimum,
+            NativeTerrainMaterialSet.SoilIndex => summary.SoilStartMinimum,
             _ => summary.WaterStartMinimum
         };
         int end = material switch
         {
-            0 => summary.StoneEndMaximum,
-            1 => summary.SoilEndMaximum,
+            NativeTerrainMaterialSet.StoneIndex => summary.StoneEndMaximum,
+            NativeTerrainMaterialSet.SoilIndex => summary.SoilEndMaximum,
             _ => summary.WaterEndMaximum
         };
         int bottom = chunk.ChunkY * session.ChunkSizeY;
@@ -194,7 +195,7 @@ internal static class NativeGeneratedMesh
         }
 
         NativeColumnRecord column = session.Columns[chunk.ColumnIndex];
-        required = chunk.StorageKind != NativeChunkStorageKind.GeneratedProfile || column.ReplacementMode == 2;
+        required = chunk.StorageKind != NativeChunkStorageKind.GeneratedProfile || column.ReplacementMode == NativeReplacementMode.PerBlock;
         if (required)
             return true;
         for (byte direction = 0; direction < 6; direction++)
@@ -208,7 +209,7 @@ internal static class NativeGeneratedMesh
             if (neighborColumnIndex >= 0)
             {
                 NativeColumnRecord neighborColumn = session.Columns[neighborColumnIndex];
-                if (neighborColumn.ReplacementMode == 2 || !SameMaterials(ref session, in column, in neighborColumn))
+                if (neighborColumn.ReplacementMode == NativeReplacementMode.PerBlock || !SameMaterials(ref session, in column, in neighborColumn))
                 {
                     required = true;
                     return true;
@@ -265,22 +266,22 @@ internal static class NativeGeneratedMesh
     {
         switch (direction)
         {
-            case 0:
+            case (byte)Faces.LEFT:
                 neighborX--;
                 break;
-            case 1:
+            case (byte)Faces.RIGHT:
                 neighborX++;
                 break;
-            case 2:
+            case (byte)Faces.BOTTOM:
                 neighborY--;
                 break;
-            case 3:
+            case (byte)Faces.TOP:
                 neighborY++;
                 break;
-            case 4:
+            case (byte)Faces.BACK:
                 neighborZ--;
                 break;
-            case 5:
+            case (byte)Faces.FRONT:
                 neighborZ++;
                 break;
         }
@@ -288,8 +289,8 @@ internal static class NativeGeneratedMesh
 
     private static bool SameMaterials(scoped ref NativeGtrtSessionView session, scoped ref readonly NativeColumnRecord first, scoped ref readonly NativeColumnRecord second)
     {
-        NativeTerrainMaterialSet a = first.ReplacementMode == 1 ? first.ResolvedMaterials : session.Materials;
-        NativeTerrainMaterialSet b = second.ReplacementMode == 1 ? second.ResolvedMaterials : session.Materials;
+        NativeTerrainMaterialSet a = first.ReplacementMode == NativeReplacementMode.WholeColumn ? first.ResolvedMaterials : session.Materials;
+        NativeTerrainMaterialSet b = second.ReplacementMode == NativeReplacementMode.WholeColumn ? second.ResolvedMaterials : session.Materials;
         return a.Stone.Id == b.Stone.Id && a.Soil.Id == b.Soil.Id && a.Water.Id == b.Water.Id;
     }
 
@@ -321,11 +322,11 @@ internal static class NativeGeneratedMesh
     {
         switch (material)
         {
-            case 0:
+            case NativeTerrainMaterialSet.StoneIndex:
                 intervalStart = column.StoneStart;
                 intervalEnd = column.StoneEnd;
                 return;
-            case 1:
+            case NativeTerrainMaterialSet.SoilIndex:
                 intervalStart = column.SoilStart;
                 intervalEnd = column.SoilEnd;
                 return;
@@ -376,13 +377,13 @@ internal static class NativeGeneratedMesh
             topFaces[horizontalIndex] = localEnd;
         }
 
-        if ((emitInteriorSides || x == 0) && !EmitSide(ref session, chunkIndex, in context, blockId, blockOpaque, direction: 0, x, z, worldStart, worldEnd, ref writer))
+        if ((emitInteriorSides || x == 0) && !EmitSide(ref session, chunkIndex, in context, blockId, blockOpaque, direction: (byte)Faces.LEFT, x, z, worldStart, worldEnd, ref writer))
             return false;
-        if ((emitInteriorSides || x == context.Width - 1) && !EmitSide(ref session, chunkIndex, in context, blockId, blockOpaque, direction: 1, x, z, worldStart, worldEnd, ref writer))
+        if ((emitInteriorSides || x == context.Width - 1) && !EmitSide(ref session, chunkIndex, in context, blockId, blockOpaque, direction: (byte)Faces.RIGHT, x, z, worldStart, worldEnd, ref writer))
             return false;
-        if ((emitInteriorSides || z == 0) && !EmitSide(ref session, chunkIndex, in context, blockId, blockOpaque, direction: 4, x, z, worldStart, worldEnd, ref writer))
+        if ((emitInteriorSides || z == 0) && !EmitSide(ref session, chunkIndex, in context, blockId, blockOpaque, direction: (byte)Faces.BACK, x, z, worldStart, worldEnd, ref writer))
             return false;
-        if ((emitInteriorSides || z == context.Depth - 1) && !EmitSide(ref session, chunkIndex, in context, blockId, blockOpaque, direction: 5, x, z, worldStart, worldEnd, ref writer))
+        if ((emitInteriorSides || z == context.Depth - 1) && !EmitSide(ref session, chunkIndex, in context, blockId, blockOpaque, direction: (byte)Faces.FRONT, x, z, worldStart, worldEnd, ref writer))
             return false;
 
         return true;
@@ -395,13 +396,13 @@ internal static class NativeGeneratedMesh
         int neighborZ = z;
         switch (direction)
         {
-            case 0:
+            case (byte)Faces.LEFT:
                 neighborX--;
                 break;
-            case 1:
+            case (byte)Faces.RIGHT:
                 neighborX++;
                 break;
-            case 4:
+            case (byte)Faces.BACK:
                 neighborZ--;
                 break;
             default:
@@ -436,7 +437,7 @@ internal static class NativeGeneratedMesh
             {
                 BlockColumnProfile left = columns[leftBase + z];
                 BlockColumnProfile right = columns[rightBase + z];
-                EmitContiguousColumnPair(in left, in right, chunkStart, chunkEnd, firstDirection: 1, firstX: x, firstZ: z, secondDirection: 0, secondX: x + 1, secondZ: z, ref writer);
+                EmitContiguousColumnPair(in left, in right, chunkStart, chunkEnd, firstDirection: (byte)Faces.RIGHT, firstX: x, firstZ: z, secondDirection: (byte)Faces.LEFT, secondX: x + 1, secondZ: z, ref writer);
             }
         }
 
@@ -447,7 +448,7 @@ internal static class NativeGeneratedMesh
             {
                 BlockColumnProfile negative = columns[columnBase + z];
                 BlockColumnProfile positive = columns[columnBase + z + 1];
-                EmitContiguousColumnPair(in negative, in positive, chunkStart, chunkEnd, firstDirection: 5, firstX: x, firstZ: z, secondDirection: 4, secondX: x, secondZ: z + 1, ref writer);
+                EmitContiguousColumnPair(in negative, in positive, chunkStart, chunkEnd, firstDirection: (byte)Faces.FRONT, firstX: x, firstZ: z, secondDirection: (byte)Faces.BACK, secondX: x, secondZ: z + 1, ref writer);
             }
         }
     }
@@ -498,7 +499,7 @@ internal static class NativeGeneratedMesh
             bool fullyCovered = secondOccupied && secondOccupiedStart <= firstStart && secondOccupiedEnd >= firstEnd;
             if (firstStart <= firstEnd && !fullyCovered)
             {
-                EmitMaterialDifference(firstStart, firstEnd, secondOccupied, secondOccupiedStart, secondOccupiedEnd, material: 2, opaque: false, chunkStart, firstDirection, firstX, firstZ, ref writer);
+                EmitMaterialDifference(firstStart, firstEnd, secondOccupied, secondOccupiedStart, secondOccupiedEnd, material: NativeTerrainMaterialSet.WaterIndex, opaque: false, chunkStart, firstDirection, firstX, firstZ, ref writer);
             }
         }
 
@@ -509,7 +510,7 @@ internal static class NativeGeneratedMesh
         bool secondFullyCovered = firstOccupied && firstOccupiedStart <= secondWaterStart && firstOccupiedEnd >= secondWaterEnd;
         if (secondWaterStart <= secondWaterEnd && !secondFullyCovered)
         {
-            EmitMaterialDifference(secondWaterStart, secondWaterEnd, firstOccupied, firstOccupiedStart, firstOccupiedEnd, material: 2, opaque: false, chunkStart, secondDirection, secondX, secondZ, ref writer);
+            EmitMaterialDifference(secondWaterStart, secondWaterEnd, firstOccupied, firstOccupiedStart, firstOccupiedEnd, material: NativeTerrainMaterialSet.WaterIndex, opaque: false, chunkStart, secondDirection, secondX, secondZ, ref writer);
         }
     }
 
@@ -557,14 +558,14 @@ internal static class NativeGeneratedMesh
         int stoneEnd = Math.Min(segmentEnd, column.StoneEnd);
         if (stoneStart <= stoneEnd)
         {
-            writer.EmitMaterialYRange(material: 0, opaque: true, direction, x, stoneStart - chunkStart, stoneEnd - chunkStart, z);
+            writer.EmitMaterialYRange(material: NativeTerrainMaterialSet.StoneIndex, opaque: true, direction, x, stoneStart - chunkStart, stoneEnd - chunkStart, z);
         }
 
         int soilStart = Math.Max(segmentStart, column.SoilStart);
         int soilEnd = Math.Min(segmentEnd, column.SoilEnd);
         if (soilStart <= soilEnd)
         {
-            writer.EmitMaterialYRange(material: 1, opaque: true, direction, x, soilStart - chunkStart, soilEnd - chunkStart, z);
+            writer.EmitMaterialYRange(material: NativeTerrainMaterialSet.SoilIndex, opaque: true, direction, x, soilStart - chunkStart, soilEnd - chunkStart, z);
         }
     }
 
@@ -636,7 +637,7 @@ internal static class NativeGeneratedMesh
                     }
                 }
 
-                int anchorZ = direction == 3 ? z + extentZ - 1 : z;
+                int anchorZ = direction == (byte)Faces.TOP ? z + extentZ - 1 : z;
                 writer.EmitClippedProfileRectangle(direction, x, y, anchorZ, extentX, extentZ);
             }
         }
@@ -699,9 +700,9 @@ internal static class NativeGeneratedMesh
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static NativeBlockDescriptor GetMaterial(NativeTerrainMaterialSet materials, int material) => material switch
     {
-        0 => materials.Stone,
-        1 => materials.Soil,
-        2 => materials.Water,
+        NativeTerrainMaterialSet.StoneIndex => materials.Stone,
+        NativeTerrainMaterialSet.SoilIndex => materials.Soil,
+        NativeTerrainMaterialSet.WaterIndex => materials.Water,
         _ => default
     };
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
