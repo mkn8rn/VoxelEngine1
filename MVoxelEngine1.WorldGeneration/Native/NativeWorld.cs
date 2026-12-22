@@ -97,7 +97,7 @@ public sealed class NativeWorld : IDisposable, IPlayerChunkPositionSink
         ArgumentNullException.ThrowIfNull(textureAtlas);
         var loader = new WorldLoader();
         loader.ChooseWorld(FlagManager.flags.worldName, FlagManager.flags.seed);
-        string preparedQuadsDirectory = Path.Combine(loader.currentWorldSaveDirectory, loader.RegionID.ToString(), "quads");
+        string preparedQuadsDirectory = Path.Combine(loader.currentWorldSaveDirectory, loader.RegionID.ToString(), WorldLoader.SavedQuadsDirectoryName);
         NativeWorldSaveImportPlan savePlan = NativeWorldSaveImportPlan.Create(preparedQuadsDirectory, GameManager.settings);
         NativeGtrtPipeline preparedPipeline = NativeGtrtPipeline.Create(textureAtlas, savePlan);
         NativeWorld world = CreateOwned(preparedPipeline, loader.seed, rendererFactory, preparedQuadsDirectory, allocationMonitor);

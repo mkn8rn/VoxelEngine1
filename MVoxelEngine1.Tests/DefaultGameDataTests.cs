@@ -120,6 +120,32 @@ namespace MVoxelEngine1.Tests
         }
 
         [Fact]
+        public void ARequestedNameAndSeedPreferTheSaveThatHasSavedBlocks()
+        {
+            using TestWorkspace workspace = TestPaths.CreateWorkspace();
+            string defaultGame = LoadDefaultGame(workspace.GameDataRoot);
+            string worldsDirectory = Path.Combine(defaultGame, "Saves", "Worlds");
+            var older = new WorldLoader();
+            older.CreateWorldSave("Same", 5);
+            var newer = new WorldLoader();
+            newer.CreateWorldSave("Same", 5);
+
+            string quadsDirectory = Path.Combine(worldsDirectory, older.ID.ToString(), older.RegionID.ToString(), WorldLoader.SavedQuadsDirectoryName);
+            Directory.CreateDirectory(quadsDirectory);
+            string quadFile = Path.Combine(quadsDirectory, "quad0x0.bin");
+            File.WriteAllBytes(quadFile, []);
+            var created = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+            File.SetLastWriteTimeUtc(Path.Combine(worldsDirectory, older.ID.ToString(), "world.txt"), created);
+            File.SetLastWriteTimeUtc(quadFile, created.AddHours(1));
+            File.SetLastWriteTimeUtc(Path.Combine(worldsDirectory, newer.ID.ToString(), "world.txt"), created.AddHours(2));
+
+            var loader = new WorldLoader();
+            loader.ChooseWorld("Same", 5);
+
+            Assert.Equal(older.ID, loader.ID);
+        }
+
+        [Fact]
         public void EachListNumberLoadsTheSaveShownAtThatNumber()
         {
             using TestWorkspace workspace = TestPaths.CreateWorkspace();

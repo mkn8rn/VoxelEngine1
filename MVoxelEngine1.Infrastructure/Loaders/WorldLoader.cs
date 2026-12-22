@@ -6,6 +6,8 @@ namespace MVoxelEngine1.Infrastructure.Loaders
 {
     public class WorldLoader
     {
+        public const string SavedQuadsDirectoryName = "quads";
+
         public Guid ID { get; set; }
         public Guid RegionID { get; set; }
         public string worldName { get; set; } = string.Empty;
@@ -72,13 +74,35 @@ namespace MVoxelEngine1.Infrastructure.Loaders
                 return;
             }
 
-            Guid latestId = matches
-                .MaxBy(save => File.GetLastWriteTimeUtc(Path.Combine(GameManager.settings.savesWorldDirectory, save.ID.ToString(), currentWorldDataFile)))
-                .ID;
-            if (matches.Length > 1)
-                Console.WriteLine($"{matches.Length} saves are named {name} with seed {worldSeed}; loading the one written last, id: {latestId}");
+            // world.txt is written only at creation, so saved blocks decide before it does.
+            var ranked = matches
+                .Select(save => (save.ID, BlocksWritten: GetSavedBlocksWriteTimeUtc(save), Created: File.GetLastWriteTimeUtc(Path.Combine(GameManager.settings.savesWorldDirectory, save.ID.ToString(), currentWorldDataFile))))
+                .OrderByDescending(save => save.BlocksWritten)
+                .ThenByDescending(save => save.Created)
+                .ToArray();
+            if (ranked.Length > 1)
+            {
+                string reason = ranked[0].BlocksWritten == DateTime.MinValue
+                    ? "none has saved blocks and it was created last"
+                    : ranked[0].BlocksWritten == ranked[1].BlocksWritten
+                        ? "it was created last among those whose saved blocks were written last"
+                        : "its saved blocks were written last";
+                Console.WriteLine($"{ranked.Length} saves are named {name} with seed {worldSeed}; loading id: {ranked[0].ID}, because {reason}");
+            }
 
-            LoadWorldSave(latestId);
+            LoadWorldSave(ranked[0].ID);
+        }
+
+        private static DateTime GetSavedBlocksWriteTimeUtc(WorldSaveData save)
+        {
+            string quadsDirectory = Path.Combine(GameManager.settings.savesWorldDirectory, save.ID.ToString(), save.RegionID.ToString(), SavedQuadsDirectoryName);
+            if (!Directory.Exists(quadsDirectory))
+                return DateTime.MinValue;
+
+            return Directory.GetFiles(quadsDirectory)
+                .Select(File.GetLastWriteTimeUtc)
+                .DefaultIfEmpty(DateTime.MinValue)
+                .Max();
         }
 
         public void CreateWorldSave(string name, int worldSeed)
