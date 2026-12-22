@@ -49,7 +49,7 @@ internal static class NativeSaveFormat
     internal static ReadOnlySpan<byte> ChunkMagic => "MVCH"u8;
     internal static ReadOnlySpan<byte> FooterMagic => "CMD"u8;
 
-    internal static string QuadFileName(int batchX, int batchZ) => $"quad{batchX}x{batchZ}.bin";
+    internal static string QuadFileName(int batchX, int batchZ) => string.Create(CultureInfo.InvariantCulture, $"quad{batchX}x{batchZ}.bin");
 
     internal static bool TryReadQuadFileName(string fileName, out int batchX, out int batchZ)
     {

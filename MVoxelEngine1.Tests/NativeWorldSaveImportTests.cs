@@ -536,6 +536,44 @@ public sealed class NativeWorldSaveImportTests
     }
 
     [Fact]
+    public void ANegativePositionSavedUnderCroatianKeepsOneFileUnderEnglish()
+    {
+        LoadDefaultGame();
+        GameSettings settings = CreateSettings(chunkSize: 16, lod1Radius: 0);
+        using var workspace = new SaveWorkspace();
+        var croatian = System.Globalization.CultureInfo.GetCultureInfo("hr-HR");
+        System.Globalization.CultureInfo previous = System.Globalization.CultureInfo.CurrentCulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentCulture = croatian;
+            Assert.NotEqual("-", croatian.NumberFormat.NegativeSign, StringComparer.Ordinal);
+            EditAndSaveNegativeChunk(settings, workspace.QuadsDirectory, localX: 1);
+            System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo("en-US");
+            EditAndSaveNegativeChunk(settings, workspace.QuadsDirectory, localX: 2);
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = previous;
+        }
+
+#pragma warning disable HLQ005 // Exactly one match is a correctness invariant; accepting the first of several matches would weaken this validation.
+        string path = Directory.GetFiles(workspace.QuadsDirectory).Single();
+#pragma warning restore HLQ005
+        Assert.Equal("quad-1x0.bin", Path.GetFileName(path));
+    }
+
+    private static void EditAndSaveNegativeChunk(GameSettings settings, string quadsDirectory, int localX)
+    {
+        NativeWorldSaveImportPlan plan = NativeWorldSaveImportPlan.Create(quadsDirectory, settings);
+        var atlas = new BlockTextureAtlas(BlockTextureAtlasUploadMode.SimulatedGpuUpload);
+        using NativeGtrtPipeline pipeline = NativeGtrtPipeline.Create(atlas, settings, 1, 1, savePlan: plan);
+        using NativeWorld world = NativeWorld.CreateForTesting(pipeline, 123456, NullRenderer, quadsDirectory);
+        world.PlayerChunkPosition = (-1, 0, 0);
+        Assert.True(world.SetBlock(localX - 16, 1, 1, CustomTransparentBlockId));
+        Assert.Equal(1, world.Save());
+    }
+
+    [Fact]
     public void TrailingSectionPayloadFailsDuringThePlanningPass()
     {
         LoadDefaultGame();

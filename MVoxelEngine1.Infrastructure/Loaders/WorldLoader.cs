@@ -38,7 +38,7 @@ namespace MVoxelEngine1.Infrastructure.Loaders
             if (requestedSeed.HasValue)
             {
                 string resolvedWorldName = string.IsNullOrWhiteSpace(requestedWorldName)
-                    ? $"World{requestedSeed.Value}"
+                    ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $"World{requestedSeed.Value}")
                     : requestedWorldName;
                 LoadOrCreateWorldSave(resolvedWorldName, requestedSeed.Value);
                 return;

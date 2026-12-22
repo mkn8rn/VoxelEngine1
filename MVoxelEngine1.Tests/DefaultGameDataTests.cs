@@ -228,6 +228,31 @@ namespace MVoxelEngine1.Tests
         }
 
         [Fact]
+        public void AWorldNamedAfterANegativeSeedIsFoundUnderAnotherCulture()
+        {
+            using TestWorkspace workspace = TestPaths.CreateWorkspace();
+            _ = LoadDefaultGame(workspace.GameDataRoot);
+            System.Globalization.CultureInfo previous = System.Globalization.CultureInfo.CurrentCulture;
+            try
+            {
+                System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo("hr-HR");
+                var first = new WorldLoader();
+                first.ChooseWorld(null, -5);
+
+                System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo("en-US");
+                var second = new WorldLoader();
+                second.ChooseWorld(null, -5);
+
+                Assert.Equal("World-5", first.worldName);
+                Assert.Equal(first.ID, second.ID);
+            }
+            finally
+            {
+                System.Globalization.CultureInfo.CurrentCulture = previous;
+            }
+        }
+
+        [Fact]
         public void EachListNumberLoadsTheSaveShownAtThatNumber()
         {
             using TestWorkspace workspace = TestPaths.CreateWorkspace();
