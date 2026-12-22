@@ -255,7 +255,7 @@ namespace MVoxelEngine1.Infrastructure.Loaders
                 ID.ToString(),
                 RegionID.ToString(),
                 worldName,
-                seed.ToString(System.Globalization.CultureInfo.CurrentCulture)
+                seed.ToString(System.Globalization.CultureInfo.InvariantCulture)
             });
 
             CreateRegionDirectories(worldRoot);

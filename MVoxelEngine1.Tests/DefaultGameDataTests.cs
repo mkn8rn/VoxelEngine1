@@ -125,6 +125,35 @@ namespace MVoxelEngine1.Tests
         }
 
         [Fact]
+        public void ANegativeSeedWrittenUnderCroatianOpensUnderEveryCulture()
+        {
+            using TestWorkspace workspace = TestPaths.CreateWorkspace();
+            _ = LoadDefaultGame(workspace.GameDataRoot);
+            var croatian = System.Globalization.CultureInfo.GetCultureInfo("hr-HR");
+            var american = System.Globalization.CultureInfo.GetCultureInfo("en-US");
+            System.Globalization.CultureInfo previous = System.Globalization.CultureInfo.CurrentCulture;
+            try
+            {
+                System.Globalization.CultureInfo.CurrentCulture = croatian;
+                Assert.NotEqual("-", croatian.NumberFormat.NegativeSign, StringComparer.Ordinal);
+                var writer = new WorldLoader();
+                writer.CreateWorldSave("Negative", -5);
+
+                foreach (System.Globalization.CultureInfo culture in new[] { american, croatian })
+                {
+                    System.Globalization.CultureInfo.CurrentCulture = culture;
+                    var reader = new WorldLoader();
+                    reader.LoadWorldSave(writer.ID);
+                    Assert.Equal(-5, reader.seed);
+                }
+            }
+            finally
+            {
+                System.Globalization.CultureInfo.CurrentCulture = previous;
+            }
+        }
+
+        [Fact]
         public void ARequestedNameAndSeedReuseTheSavedWorld()
         {
             using TestWorkspace workspace = TestPaths.CreateWorkspace();
