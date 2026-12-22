@@ -80,10 +80,8 @@ namespace MVoxelEngine1.Graphics.Terrain
         private ChunkRender(
             in NativeChunkRenderPacketDescriptor descriptor)
         {
-            chunkWorldPosition = new Vector3(
-                descriptor.ChunkWorldX,
-                descriptor.ChunkWorldY,
-                descriptor.ChunkWorldZ);
+            Vector3i position = GetShaderChunkPosition(in descriptor);
+            chunkWorldPosition = new Vector3(position.X, position.Y, position.Z);
             opaqueFaceCount = descriptor.OpaqueFaceCount;
             opaqueRectangleCount = descriptor.OpaqueRectangleCount;
             transparentFaceCount = descriptor.TransparentFaceCount;
@@ -91,6 +89,10 @@ namespace MVoxelEngine1.Graphics.Terrain
                 descriptor.TransparentRectangleCount;
             fullyOccluded = descriptor.IsEmpty;
         }
+
+        // The simulated upload capture records this too, so it cannot differ from what is drawn.
+        internal static Vector3i GetShaderChunkPosition(in NativeChunkRenderPacketDescriptor descriptor) =>
+            new(descriptor.ChunkWorldX, descriptor.ChunkWorldY, descriptor.ChunkWorldZ);
 
         public static ChunkRender? UploadNative(
             in NativeChunkRenderPacketDescriptor descriptor,
@@ -194,9 +196,8 @@ ArgumentNullException.ThrowIfNull(program);
             if (fullyOccluded || opaqueRectangleCount == 0)
                 return;
 
-            Vector3 adjustedChunkPosition = chunkWorldPosition + new Vector3(1f, 1f, 1f);
             program.Bind();
-            program.SetUniform("chunkPosition", adjustedChunkPosition);
+            program.SetUniform("chunkPosition", chunkWorldPosition);
             program.SetUniform("tilesX", terrainTextureAtlas.tilesX);
             program.SetUniform("tilesY", terrainTextureAtlas.tilesY);
 
@@ -227,9 +228,8 @@ ArgumentNullException.ThrowIfNull(program);
             if (fullyOccluded || transparentRectangleCount == 0)
                 return;
 
-            Vector3 adjustedChunkPosition = chunkWorldPosition + new Vector3(1f, 1f, 1f);
             program.Bind();
-            program.SetUniform("chunkPosition", adjustedChunkPosition);
+            program.SetUniform("chunkPosition", chunkWorldPosition);
             program.SetUniform("tilesX", terrainTextureAtlas.tilesX);
             program.SetUniform("tilesY", terrainTextureAtlas.tilesY);
 

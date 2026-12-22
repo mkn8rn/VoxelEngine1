@@ -350,7 +350,8 @@ namespace MVoxelEngine1.Application.Simulation
                 capture.WriteNumber("z", identity.ChunkZ);
                 capture.WriteEndObject();
                 WriteVector(capture, "worldOrigin", data.ChunkWorldX, data.ChunkWorldY, data.ChunkWorldZ);
-                WriteVector(capture, "shaderChunkPosition", data.ChunkWorldX + 1, data.ChunkWorldY + 1, data.ChunkWorldZ + 1);
+                Vector3i shaderPosition = ChunkRender.GetShaderChunkPosition(in data);
+                WriteVector(capture, "shaderChunkPosition", shaderPosition.X, shaderPosition.Y, shaderPosition.Z);
                 capture.WriteBoolean("fullyOccluded", data.IsEmpty);
                 capture.WriteNumber("opaqueFaceCount", data.OpaqueFaceCount);
                 capture.WriteNumber("opaqueRectangleCount", data.OpaqueRectangleCount);
@@ -496,7 +497,7 @@ namespace MVoxelEngine1.Application.Simulation
         private void WriteSessionHeader(string inputScript, int frameRate, BlockTextureAtlas textureAtlas)
         {
             writer.WriteStartObject();
-            writer.WriteNumber("schemaVersion", 2);
+            writer.WriteNumber("schemaVersion", 3);
             writer.WriteString("mode", "simulatedGpuUpload");
             writer.WriteString("createdUtc", DateTimeOffset.UtcNow);
             writer.WriteBoolean("windowCreated", false);
@@ -648,7 +649,6 @@ namespace MVoxelEngine1.Application.Simulation
             foreach (ref readonly ushort value in ChunkRender.QuadIndexUploadData.Span)
                 writer.WriteNumberValue(value);
             writer.WriteEndArray();
-            WriteVector("shaderChunkPositionAdjustment", 1, 1, 1);
             writer.WriteStartArray("faceDirections");
             WriteFaceDirection(0, "LEFT", -1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0);
             WriteFaceDirection(1, "RIGHT", 1, 0, 0, 1, 0, 1, 0, 0, -1, 0, 1, 0);

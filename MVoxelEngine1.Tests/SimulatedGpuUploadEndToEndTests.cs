@@ -227,7 +227,7 @@ namespace MVoxelEngine1.Tests
         {
             Assert.Equal("Native", root.GetProperty("worldImplementation").GetString());
             Assert.Equal(0, root.GetProperty("windowConstructionCount").GetInt32());
-            Assert.Equal(2, root.GetProperty("schemaVersion").GetInt32());
+            Assert.Equal(3, root.GetProperty("schemaVersion").GetInt32());
             Assert.Equal("simulatedGpuUpload", root.GetProperty("mode").GetString());
             Assert.Equal(123456, root.GetProperty("seed").GetInt32());
             Assert.False(root.GetProperty("windowCreated").GetBoolean());

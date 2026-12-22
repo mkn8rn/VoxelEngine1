@@ -1,4 +1,5 @@
 using MVoxelEngine1.Graphics.Terrain;
+using OpenTK.Mathematics;
 
 namespace MVoxelEngine1.Tests;
 
@@ -28,6 +29,27 @@ public sealed class NativeChunkRenderPacketTests
         Assert.Equal(2, descriptor.OpaqueRectangleCount);
         Assert.Equal(1, descriptor.TransparentRectangleCount);
         Assert.False(descriptor.IsEmpty);
+    }
+
+    [Theory]
+    [InlineData(32, 64, 96)]
+    [InlineData(-32, -64, -96)]
+    [InlineData(0, 0, 0)]
+    public void ShaderDrawsAChunkAtItsWorldOrigin(int x, int y, int z)
+    {
+        var descriptor = new NativeChunkRenderPacketDescriptor(
+            renderDataId: 1,
+            chunkWorldX: x,
+            chunkWorldY: y,
+            chunkWorldZ: z,
+            registryEpoch: 1,
+            publicationEpoch: 1,
+            opaqueFaceCount: 0,
+            opaqueWordCount: 0,
+            transparentFaceCount: 0,
+            transparentWordCount: 0);
+
+        Assert.Equal(new Vector3i(x, y, z), ChunkRender.GetShaderChunkPosition(in descriptor));
     }
 
     [Theory]
