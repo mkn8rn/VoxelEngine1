@@ -519,6 +519,32 @@ public sealed class NativeWorldTests
         FinishFailedAtomicSaveKeepsThePriorQuadAndDirtyEditPhase(settings, workspace, out failPublication, world, quadPath);
     }
 
+    [Fact]
+    public void AnEarlierEditIsStillSavedAfterAFailedMoveIsTriedAgain()
+    {
+        LoadDefaultGame();
+        GameSettings settings = CreateSmallSettings();
+        using var workspace = new SaveWorkspace();
+        var atlas = new BlockTextureAtlas(BlockTextureAtlasUploadMode.SimulatedGpuUpload);
+        var factory = new TrackingRendererFactory();
+        using NativeGtrtPipeline pipeline = NativeGtrtPipeline.Create(atlas, settings, 1, 1);
+        using NativeWorld world = NativeWorld.CreateForTesting(pipeline, seed: 123456, factory.Create, workspace.QuadsDirectory);
+        Assert.True(world.SetBlock(0, 0, 0, CustomTransparentBlockId));
+        var fault = new InvalidDataException("Injected generation fault.");
+        pipeline.BeforeWorkForTesting = generation =>
+        {
+            if (generation)
+                throw fault;
+        };
+        Assert.Throws<InvalidOperationException>(() => world.PlayerChunkPosition = (1, 0, 0));
+        // The faulted pool refuses the second move before a run starts.
+        Assert.Throws<InvalidOperationException>(() => world.PlayerChunkPosition = (1, 0, 0));
+
+        world.Dispose();
+
+        Assert.Equal(1, NativeWorldSaveImportPlan.Create(workspace.QuadsDirectory, settings).ChunkCount);
+    }
+
     private static void LoadDefaultGame()
     {
         GameManager.Initialize(TestPaths.GameDataRoot);

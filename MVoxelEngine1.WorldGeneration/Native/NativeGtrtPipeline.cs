@@ -311,11 +311,12 @@ public sealed class NativeGtrtPipeline : IDisposable
     private NativePreUploadPacket RunCore(long seed, int centerChunkX, int centerChunkY, int centerChunkZ, bool recordInitialEndpoint)
     {
         ObjectDisposedException.ThrowIf(Volatile.Read(ref disposed) != 0, this);
+        long allocationStart = GC.GetAllocatedBytesForCurrentThread();
+        workers.Run(seed, centerChunkX, centerChunkY, centerChunkZ);
+        // A run that fails before this point may not have started, so the previous packets stay consumed and the world stays saveable.
         packetCaptured = false;
         packetConsumptionCompleted = false;
         Volatile.Write(ref packetConsumptionState, 0);
-        long allocationStart = GC.GetAllocatedBytesForCurrentThread();
-        workers.Run(seed, centerChunkX, centerChunkY, centerChunkZ);
         session.Access(capturePacketAction);
         if (!packetCaptured)
         {
@@ -341,6 +342,12 @@ public sealed class NativeGtrtPipeline : IDisposable
     internal int PreparedWorkerCount => workers.WorkerCount;
 
     internal void CopyWorkerAllocationSamples(Span<NativeWorkerAllocationSample> destination) => workers.CopyAllocationSamples(destination);
+    internal Action<bool>? BeforeWorkForTesting
+    {
+        get => workers.BeforeWorkForTesting;
+        set => workers.BeforeWorkForTesting = value;
+    }
+
     internal void ObserveSeedPublication(Action observer) => session.ObservePublication(observer);
     internal NativeSessionAllocationMetrics GetAllocationMetrics() => NativeSessionAllocationMetrics.Capture(session);
     internal NativePreUploadPacket DescribePreUpload(in NativeChunkRenderPacketDescriptor descriptor) => new(descriptor.RenderDataId, descriptor.ChunkWorldX / chunkSizeX, descriptor.ChunkWorldY / chunkSizeY, descriptor.ChunkWorldZ / chunkSizeZ, descriptor.OpaqueFaceCount, descriptor.OpaqueWordCount, descriptor.TransparentFaceCount, descriptor.TransparentWordCount);
