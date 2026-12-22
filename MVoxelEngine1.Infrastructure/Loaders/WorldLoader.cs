@@ -99,7 +99,10 @@ namespace MVoxelEngine1.Infrastructure.Loaders
             {
                 string worldDataPath = Path.Combine(worldRoot, currentWorldDataFile);
                 if (!File.Exists(worldDataPath))
+                {
+                    Console.WriteLine($"Save folder skipped, it has no {currentWorldDataFile}: {worldRoot}");
                     continue;
+                }
 
                 WorldSaveData data = ReadWorldSave(worldDataPath);
                 if (!worldSaves.TryAdd(data.ID, data.Name))

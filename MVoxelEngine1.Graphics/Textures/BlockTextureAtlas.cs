@@ -75,12 +75,14 @@ namespace MVoxelEngine1.Graphics.Textures
                                 list.Add(new RawImage { Name = Path.GetFileNameWithoutExtension(f), Data = img.Data, Width = img.Width, Height = img.Height });
                             }
                             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException or NotSupportedException)
-                            { /* ignore single file errors */
+                            {
+                                Console.WriteLine($"Texture left out, it could not be loaded: {f}: {exception.Message}");
                             }
                         }
                     }
                     catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException or NotSupportedException)
                     {
+                        Console.WriteLine($"Textures could not be listed: {exception.Message}");
                     }
 
                     return list;
@@ -107,6 +109,7 @@ namespace MVoxelEngine1.Graphics.Textures
                 }
                 catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException or NotSupportedException)
                 {
+                    Console.WriteLine($"Preloading textures failed: {exception.Message}");
                     images = new List<RawImage>();
                 }
 

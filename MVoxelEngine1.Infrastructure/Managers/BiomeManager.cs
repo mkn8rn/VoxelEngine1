@@ -59,7 +59,6 @@ namespace MVoxelEngine1.Infrastructure.Managers
         private static void LoadBiome(string biomeDir)
         {
             var biomeFolderName = Path.GetFileName(biomeDir);
-            if (string.IsNullOrWhiteSpace(biomeFolderName)) return;
 
             // Load raw JSON model
             var biomeJson = LoadBiomeJson(biomeDir, biomeFolderName);
