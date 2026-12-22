@@ -70,6 +70,26 @@ public sealed class NativeGtrtWorkerPoolTests
     }
 
     [Fact]
+    public void AGenerationWorkerThatThrowsEndsTheRunWithItsException()
+    {
+        LoadDefaultGame();
+        var atlas = new BlockTextureAtlas(BlockTextureAtlasUploadMode.SimulatedGpuUpload);
+        using NativeGameSnapshot game = NativeGameSnapshot.Create(atlas);
+        using NativeGtrtSession session = NativeGtrtDefaults.Session(CreateSmallSettings(), game);
+        using var workers = new NativeGtrtWorkerPool(session, generationWorkerCount: 1, meshWorkerCount: 1);
+        var fault = new InvalidDataException("Injected generation fault.");
+        workers.BeforeWorkForTesting = generation =>
+        {
+            if (generation)
+                throw fault;
+        };
+
+        InvalidOperationException failure = Assert.Throws<InvalidOperationException>(() => workers.Run(123456, 0, 0, 0));
+
+        Assert.Same(fault, failure.InnerException);
+    }
+
+    [Fact]
     public void HeadlessPipelineStopsAtNativePreUploadPacket()
     {
         LoadDefaultGame();

@@ -38,6 +38,7 @@ internal sealed class NativeGtrtWorkerPool : IDisposable
     private const int Unusable = 3;
     private int runState;
     private int shutdownRequested;
+    private int workerFaulted;
     private int startupPerformanceEnabled;
     private int disposed;
     private int runEpoch;
@@ -45,6 +46,8 @@ internal sealed class NativeGtrtWorkerPool : IDisposable
     private NativeGtrtFailureCode completionFailure;
     private bool completionCanceled;
     internal bool CanGrowPacketStorage => completionFailure == NativeGtrtFailureCode.PacketStorageExhausted && !completionCanceled;
+
+    internal Action<bool>? BeforeWorkForTesting { get; set; }
 
     private long initialGenerationMilliseconds = -1;
     private long initialMeshMilliseconds = -1;
@@ -324,6 +327,7 @@ internal sealed class NativeGtrtWorkerPool : IDisposable
                     }
 
                     workStart = GC.GetAllocatedBytesForCurrentThread();
+                    owner.BeforeWorkForTesting?.Invoke(kind == NativeGtrtWorkerKind.Generation);
                     session.Access(workAction);
                     workEnd = GC.GetAllocatedBytesForCurrentThread();
                 }
@@ -332,6 +336,8 @@ internal sealed class NativeGtrtWorkerPool : IDisposable
 #pragma warning restore CA1031
                 {
                     Fault = exception;
+                    // The faulted worker's chunks never complete, so mesh workers must stop waiting for them.
+                    Volatile.Write(ref owner.workerFaulted, 1);
                 }
                 finally
                 {
@@ -372,7 +378,7 @@ internal sealed class NativeGtrtWorkerPool : IDisposable
         private void RunMesh(scoped NativeLeaseView<byte> ownerView)
         {
             var sessionView = new NativeGtrtSessionView(ownerView.AsSpan());
-            while (!sessionView.CancellationRequested && sessionView.State.FailureCode == 0 && Volatile.Read(ref sessionView.State.RemainingChunks) != 0)
+            while (!sessionView.CancellationRequested && sessionView.State.FailureCode == 0 && Volatile.Read(ref owner.workerFaulted) == 0 && Volatile.Read(ref sessionView.State.RemainingChunks) != 0)
             {
                 if (!sessionView.TryClaimMesh(out NativeWorkItem work))
                 {
