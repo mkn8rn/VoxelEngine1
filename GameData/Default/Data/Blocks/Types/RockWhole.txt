@@ -3,6 +3,6 @@
   "Name": "Dolomite",
   "BaseType": "Stone",
   "TextureFaceBase": "RockWhole",
-  "IsTransparent": true,
+  "IsTransparent": false,
   "StateOfMatter": "Solid"
 }
